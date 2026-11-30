@@ -3,7 +3,7 @@
   "info": {
     "displayName": "Hero Section",
     "icon": "picture",
-    "description": "Hero section with responsive media and CTA"
+    "description": "Main hero banner with support for single banner or 3-column campaign layout"
   },
   "options": {},
   "attributes": {
@@ -12,7 +12,23 @@
       "required": true
     },
     "subtitle": {
-      "type": "string"
+      "type": "text"
+    },
+    "showTitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "showSubtitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "hideTitle": {
+      "type": "boolean",
+      "default": false
+    },
+    "hideSubtitle": {
+      "type": "boolean",
+      "default": false
     },
     "badgeText": {
       "type": "string"
@@ -21,13 +37,19 @@
       "type": "media",
       "multiple": false,
       "required": false,
-      "allowedTypes": ["images", "videos"]
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
     },
     "mobileMedia": {
       "type": "media",
       "multiple": false,
       "required": false,
-      "allowedTypes": ["images", "videos"]
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
     },
     "ctaText": {
       "type": "string"
@@ -37,8 +59,41 @@
     },
     "textAlignment": {
       "type": "enumeration",
-      "enum": ["left", "center", "right"],
+      "enum": [
+        "left",
+        "center",
+        "right"
+      ],
       "default": "center"
+    },
+    "layoutVariant": {
+      "type": "enumeration",
+      "enum": [
+        "single_banner",
+        "three_column"
+      ],
+      "default": "single_banner"
+    },
+    "slides": {
+      "type": "component",
+      "repeatable": true,
+      "component": "elements.hero-slide",
+      "min": 0,
+      "max": 5
+    },
+    "leftCards": {
+      "type": "component",
+      "repeatable": true,
+      "component": "elements.hero-card",
+      "min": 0,
+      "max": 3
+    },
+    "rightCards": {
+      "type": "component",
+      "repeatable": true,
+      "component": "elements.hero-card",
+      "min": 0,
+      "max": 3
     }
   }
 }

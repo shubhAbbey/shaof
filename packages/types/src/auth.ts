@@ -1,3 +1,10 @@
+import type {
+  MerchantStatus,
+  MerchantRole,
+  MerchantMemberStatus,
+  MarketplacePermission,
+} from './marketplace';
+
 export type OtpType = 'login' | 'register' | 'profile' | 'checkout';
 
 export interface RequestOtpPayload {
@@ -208,4 +215,302 @@ export type AuthGuardResult = AuthGuardSuccess | AuthGuardFailure;
 
 export const PROTECTED_ROUTE_PREFIXES = ['/account', '/wishlist', '/checkout'] as const;
 export const AUTH_ENTRY_ROUTE_PREFIXES = ['/login', '/register'] as const;
+
+// ==========================================
+// Super Admin Authentication & MFA Types (M2-05)
+// ==========================================
+
+export interface SuperAdminLoginPayload {
+  email: string;
+  password: string;
+  totpCode?: string;
+  backupCode?: string;
+}
+
+export interface SuperAdminLoginResponse {
+  success: boolean;
+  mfaRequired?: boolean;
+  mfaChallengeToken?: string;
+  session?: {
+    userId: string;
+    email: string;
+    role: 'super_admin';
+    authBoundary: 'admin';
+    actorType: 'super_admin';
+    isMfaVerified: boolean;
+    expiresAt?: string;
+    lastMfaVerifiedAt?: string;
+  };
+  token?: string;
+  error?: string;
+  message?: string;
+}
+
+export interface MfaSetupResponse {
+  success: boolean;
+  secret: string; // Base32 TOTP secret (shown only once)
+  otpauthUri: string;
+  backupCodes: string[]; // Plaintext backup codes (shown only once)
+  pendingConfirmation?: boolean;
+  error?: string;
+  message?: string;
+}
+
+export interface MfaVerifyPayload {
+  code?: string; // 6-digit TOTP code
+  backupCode?: string; // Backup scratch code
+  mfaChallengeToken?: string; // If verifying during 2-stage login
+}
+
+export interface MfaVerifyResponse {
+  success: boolean;
+  isMfaVerified: boolean;
+  token?: string;
+  backupCodeUsed?: boolean;
+  remainingBackupCodesCount?: number;
+  error?: string;
+  message?: string;
+}
+
+export interface StepUpPayload {
+  password?: string;
+  totpCode?: string;
+}
+
+export interface StepUpResponse {
+  success: boolean;
+  stepUpVerified: boolean;
+  expiresAt: string;
+  error?: string;
+  message?: string;
+}
+
+export type AdminAuthAction =
+  | 'admin.login.success'
+  | 'admin.login.failed'
+  | 'admin.login.locked'
+  | 'admin.mfa.setup'
+  | 'admin.mfa.enrolled'
+  | 'admin.mfa.verified'
+  | 'admin.mfa.failed'
+  | 'admin.backup_code.used'
+  | 'admin.logout'
+  | 'admin.session.revoked'
+  | 'admin.step_up.success'
+  | 'admin.step_up.failed'
+  | 'admin.password.rotated';
+
+export interface AdminAuthAuditEvent {
+  eventId: string;
+  action: AdminAuthAction;
+  userId?: string;
+  email?: string;
+  ip?: string;
+  userAgent?: string;
+  timestamp: string;
+  outcome: 'success' | 'failure';
+  reason?: string;
+}
+
+export interface AdminSessionRecord {
+  token: string;
+  userId: string;
+  email: string;
+  role: 'super_admin';
+  actorType: 'super_admin';
+  authBoundary: 'admin';
+  isMfaVerified: boolean;
+  createdAt: number;
+  lastActivityAt: number;
+  expiresAt: number;
+  lastMfaVerifiedAt?: number;
+  ip?: string;
+  userAgent?: string;
+}
+
+// ==========================================
+// Merchant Authentication & Session Types (M2-06)
+// ==========================================
+
+export interface MerchantRegisterPayload {
+  name: string;
+  handle?: string;
+  email: string;
+  phone: string;
+  businessRegistrationNumber?: string; // GSTIN
+  taxIdentifier?: string; // PAN
+  password: string;
+}
+
+export interface MerchantRegisterResponse {
+  success: boolean;
+  merchant?: {
+    id: string;
+    name: string;
+    handle: string;
+    status: MerchantStatus;
+    email: string;
+    phone: string;
+    createdAt: string;
+  };
+  member?: {
+    id: string;
+    userId: string;
+    role: MerchantRole;
+    status: MerchantMemberStatus;
+  };
+  message?: string;
+  error?: string;
+}
+
+export interface MerchantLoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface MerchantLoginResponse {
+  success: boolean;
+  token?: string;
+  session?: {
+    userId: string;
+    merchantId: string;
+    email: string;
+    role: MerchantRole;
+    authBoundary: 'merchant';
+    actorType: 'merchant_user';
+    membershipStatus: MerchantMemberStatus;
+    merchantStatus: MerchantStatus;
+    permissions: MarketplacePermission[];
+    expiresAt?: string;
+  };
+  error?: string;
+  message?: string;
+  cooldownSeconds?: number;
+}
+
+export interface MerchantSessionRecord {
+  token: string;
+  userId: string;
+  merchantId: string;
+  email: string;
+  role: MerchantRole;
+  membershipStatus: MerchantMemberStatus;
+  merchantStatus: MerchantStatus;
+  permissions: MarketplacePermission[];
+  actorType: 'merchant_user';
+  authBoundary: 'merchant';
+  createdAt: number;
+  lastActivityAt: number;
+  expiresAt: number;
+  ip?: string;
+  userAgent?: string;
+}
+
+export interface MerchantForgotPasswordPayload {
+  email: string;
+}
+
+export interface MerchantForgotPasswordResponse {
+  success: boolean;
+  message: string;
+  resetToken?: string; // Returned in development / test environments only
+  expiresInSeconds?: number;
+  error?: string;
+}
+
+export interface MerchantResetPasswordPayload {
+  token: string;
+  password: string;
+}
+
+export interface MerchantResetPasswordResponse {
+  success: boolean;
+  message: string;
+  error?: string;
+}
+
+export type MerchantAuthAction =
+  | 'merchant.register'
+  | 'merchant.login.success'
+  | 'merchant.login.failed'
+  | 'merchant.login.locked'
+  | 'merchant.logout'
+  | 'merchant.password_reset_requested'
+  | 'merchant.password_reset_completed'
+  | 'merchant.session.revoked';
+
+export interface MerchantAuthAuditEvent {
+  eventId: string;
+  action: MerchantAuthAction;
+  userId?: string;
+  merchantId?: string;
+  email?: string;
+  ip?: string;
+  userAgent?: string;
+  timestamp: string;
+  outcome: 'success' | 'failure';
+  reason?: string;
+}
+
+// ==========================================
+// Team, Role & Permission Management Types (M2-07)
+// ==========================================
+
+export interface MerchantTeamMemberDto {
+  id: string; // memberId
+  merchantId: string;
+  userId: string;
+  email: string;
+  name?: string;
+  role: MerchantRole;
+  status: MerchantMemberStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InviteMerchantMemberPayload {
+  email: string;
+  role: MerchantRole;
+}
+
+export interface UpdateMerchantMemberPayload {
+  role?: MerchantRole;
+  status?: MerchantMemberStatus;
+}
+
+export interface MerchantTeamResponse {
+  success: boolean;
+  count?: number;
+  members?: MerchantTeamMemberDto[];
+  member?: MerchantTeamMemberDto;
+  message?: string;
+  error?: string;
+}
+
+export type TeamAuditAction =
+  | 'team.member.invited'
+  | 'team.member.role_updated'
+  | 'team.member.status_updated'
+  | 'team.member.revoked'
+  | 'admin.team.member_role_updated'
+  | 'admin.team.member_status_updated';
+
+export interface TeamAuditEvent {
+  eventId: string;
+  action: TeamAuditAction;
+  actorUserId: string;
+  actorRole?: string;
+  merchantId?: string;
+  targetUserId: string;
+  targetMemberId?: string;
+  previousRole?: string;
+  newRole?: string;
+  previousStatus?: string;
+  newStatus?: string;
+  timestamp: string;
+  ip?: string;
+  userAgent?: string;
+  outcome: 'success' | 'failure';
+  reason?: string;
+}
 

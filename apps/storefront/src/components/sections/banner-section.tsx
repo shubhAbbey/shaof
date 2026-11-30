@@ -41,11 +41,13 @@ export const BannerSection: React.FC<BannerSectionProps> = ({ section }) => {
               </Badge>
             )}
 
-            <Heading level={2} size="xl" className="text-2xl sm:text-4xl font-extrabold text-white">
-              {section.title}
-            </Heading>
+            {section.showTitle !== false && !section.hideTitle && (
+              <Heading level={2} size="xl" className="text-2xl sm:text-4xl font-extrabold text-white">
+                {section.title}
+              </Heading>
+            )}
 
-            {section.subtitle && (
+            {section.showSubtitle === true && !section.hideSubtitle && section.subtitle && (
               <Text className="text-sm sm:text-base text-gray-200 line-clamp-2">
                 {section.subtitle}
               </Text>

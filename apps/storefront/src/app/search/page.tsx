@@ -5,6 +5,7 @@ import { getSearchProvider } from '../../lib/search';
 import { constructMetadata } from '../../lib/seo';
 import { PlpView } from '../../components/plp';
 import { MobileSearchView } from '../../components/search/mobile-search-view';
+import { CategoryCuratedRail } from '../../components/category/category-curated-rail';
 
 export const revalidate = 60; // ISR revalidation every 60 seconds
 
@@ -33,14 +34,14 @@ export async function generateMetadata({ searchParams = {} }: SearchPageProps): 
 
   if (!q) {
     return constructMetadata({
-      title: 'Search Fashion Catalog | EcomFashion',
+      title: 'Search Fashion Catalog | Ateevra',
       description: 'Search our extensive collection of premium ethnic wear, kurtas, dresses, sarees, and modern fashion online.',
       canonicalUrl: '/search',
     });
   }
 
   return constructMetadata({
-    title: `Search results for "${q}" | EcomFashion`,
+    title: `Search results for "${q}" | Ateevra`,
     description: `Explore top-rated styles, pure fabrics, and latest fashion matching "${q}" with fast delivery and COD available across India.`,
     canonicalUrl: `/search?q=${encodeURIComponent(q)}`,
   });
@@ -132,25 +133,62 @@ export default async function SearchPage({ searchParams = {} }: SearchPageProps)
           emptyTitle={query ? `No results found for "${query}"` : 'No products available'}
           emptyDescription={
             query
-              ? 'We couldn’t find any items matching your exact search. Try checking your spelling, removing filters, or browsing our categories.'
+              ? 'We couldn’t find any items matching your exact search. Try checking your spelling, removing filters, or browsing our categories below.'
               : 'Explore our catalog categories to find what you are looking for.'
           }
         />
+        {/* Curated Fallback Rail when zero products match query */}
+        {query && totalCount === 0 && (
+          <div className="border-t border-gray-100">
+            <CategoryCuratedRail
+              categoryHandle="women"
+              title="Explore Curated Trending Collections"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Mobile Dedicated Search Page */}
+      {/* Mobile Search Experience: Launchpad if empty query, full filterable PLP if query is active */}
       <div className="block md:hidden">
-        <MobileSearchView
-          key={`mobile-search-${query || 'all'}`}
-          initialQuery={query}
-          initialProducts={products}
-          initialTotalCount={totalCount}
-          initialHasMore={hasMore}
-          initialNextOffset={nextOffset}
-          initialCategories={initialCategories}
-          initialCollections={initialCollections}
-          initialBrands={initialBrands}
-        />
+        {query ? (
+          <div>
+            <PlpView
+              key={`mobile-search-plp-${query}`}
+              title={`Search Results for "${query}"`}
+              subtitle={`Found ${totalCount} matching styles`}
+              badge="SEARCH RESULTS"
+              breadcrumbs={breadcrumbs}
+              products={products}
+              totalCount={totalCount}
+              hasMore={hasMore}
+              nextOffset={nextOffset}
+              facets={facets}
+              contextParams={{ q: query }}
+              emptyTitle={`No results found for "${query}"`}
+              emptyDescription="We couldn’t find any items matching your exact search. Try checking your spelling or exploring our curated collections below."
+            />
+            {totalCount === 0 && (
+              <div className="border-t border-gray-100">
+                <CategoryCuratedRail
+                  categoryHandle="women"
+                  title="Explore Curated Trending Collections"
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <MobileSearchView
+            key="mobile-search-launchpad"
+            initialQuery=""
+            initialProducts={products}
+            initialTotalCount={totalCount}
+            initialHasMore={hasMore}
+            initialNextOffset={nextOffset}
+            initialCategories={initialCategories}
+            initialCollections={initialCollections}
+            initialBrands={initialBrands}
+          />
+        )}
       </div>
     </main>
   );

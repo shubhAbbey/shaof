@@ -102,7 +102,7 @@ export const Drawer: React.FC<DrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close drawer"
-              className="rounded-md p-1.5 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md p-2 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900"
             >
               <X className="h-5 w-5" />
             </button>
@@ -113,9 +113,7 @@ export const Drawer: React.FC<DrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-6">{children}</div>
 
         {/* Footer */}
-        {footer && (
-          <div className="border-t border-gray-100 bg-gray-50 p-4">{footer}</div>
-        )}
+        {footer && <div className="border-t border-gray-100 bg-gray-50 p-4">{footer}</div>}
       </div>
     </div>
   );

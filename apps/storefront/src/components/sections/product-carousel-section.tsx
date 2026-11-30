@@ -57,33 +57,41 @@ export const ProductCarouselSection = async ({ section }: ProductCarouselSection
 
   const itemWidthClass = getItemWidthClass(desktopVisibleItems);
 
+  const shouldShowTitle = section.showTitle !== false && !section.hideTitle;
+  const shouldShowSubtitle = section.showSubtitle === true && !section.hideSubtitle;
+  const hasHeader = (shouldShowTitle && Boolean(section.title)) || (shouldShowSubtitle && Boolean(section.subtitle));
+
   return (
     <section className="w-full py-8 sm:py-12 bg-white">
       <Container size="xl">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-600 mb-1">
-              <Flame className="h-3.5 w-3.5" />
-              <span>TRENDING NOW</span>
+        {hasHeader && (
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-600 mb-1">
+                <Flame className="h-3.5 w-3.5" />
+                <span>TRENDING NOW</span>
+              </div>
+              {shouldShowTitle && (
+                <Heading level={2} size="lg" className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
+                  {section.title}
+                </Heading>
+              )}
+              {shouldShowSubtitle && section.subtitle && (
+                <Text className="text-xs sm:text-sm text-gray-500 mt-0.5">{section.subtitle}</Text>
+              )}
             </div>
-            <Heading level={2} size="lg" className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
-              {section.title}
-            </Heading>
-            {section.subtitle && (
-              <Text className="text-xs sm:text-sm text-gray-500 mt-0.5">{section.subtitle}</Text>
+
+            {section.viewAllLink && (
+              <Link
+                href={section.viewAllLink}
+                className="flex items-center gap-1 text-xs sm:text-sm font-bold text-brand-600 hover:text-brand-700 transition-colors shrink-0"
+              >
+                <span>View All</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             )}
           </div>
-
-          {section.viewAllLink && (
-            <Link
-              href={section.viewAllLink}
-              className="flex items-center gap-1 text-xs sm:text-sm font-bold text-brand-600 hover:text-brand-700 transition-colors shrink-0"
-            >
-              <span>View All</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          )}
-        </div>
+        )}
 
         {/* CMS-controlled 1-row horizontal carousel */}
         <HorizontalItemScroller

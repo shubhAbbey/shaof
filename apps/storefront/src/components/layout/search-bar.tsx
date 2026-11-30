@@ -15,6 +15,7 @@ import {
   Search,
   X,
   TrendingUp,
+  Clock,
   Sparkles,
   ChevronRight,
   FolderTree,
@@ -25,8 +26,10 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useSearch } from '../../hooks/use-search';
+import { useRecentSearches } from '../../hooks/use-recent-searches';
 import { StorefrontProduct } from '../../lib/commerce';
 import { cn } from '../../lib/utils';
+import { AteevraLoader } from '../ui/ateevra-loader';
 
 export const TRENDING_SEARCHES = [
   'Kurta Sets',
@@ -55,13 +58,7 @@ export interface SearchBarProps {
 }
 
 export type NavigableItemType =
-  | 'query'
-  | 'category'
-  | 'collection'
-  | 'brand'
-  | 'product'
-  | 'view_all'
-  | 'trending';
+  'query' | 'category' | 'collection' | 'brand' | 'product' | 'view_all' | 'trending' | 'recent';
 
 export interface NavigableItem {
   id: string;
@@ -84,20 +81,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   popularCategories,
 }) => {
   const router = useRouter();
-  const activeTrendingSearches = trendingSearches && trendingSearches.length > 0 ? trendingSearches : TRENDING_SEARCHES;
-  const activePopularCategories = popularCategories && popularCategories.length > 0 ? popularCategories : POPULAR_CATEGORIES;
+  const activeTrendingSearches =
+    trendingSearches && trendingSearches.length > 0 ? trendingSearches : TRENDING_SEARCHES;
+  const activePopularCategories =
+    popularCategories && popularCategories.length > 0 ? popularCategories : POPULAR_CATEGORIES;
 
-  const {
-    query,
-    setQuery,
-    suggestions,
-    isLoadingSuggestions,
-    error,
-    clear,
-  } = useSearch({
+  const { query, setQuery, suggestions, isLoadingSuggestions, error, clear } = useSearch({
     debounceMs: 250,
     autoFetchSuggestions: true,
   });
+
+  const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
+    useRecentSearches();
 
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
@@ -111,7 +106,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     const items: NavigableItem[] = [];
 
     if (!trimmed) {
-      // Empty query state: Trending searches are keyboard-navigable
+      // Empty query state: Recent searches first, then Trending searches
+      recentSearches.forEach((rec, idx) => {
+        items.push({
+          id: `nav-recent-${idx}`,
+          type: 'recent',
+          title: rec,
+          href: `/search?q=${encodeURIComponent(rec)}`,
+          query: rec,
+        });
+      });
+
       activeTrendingSearches.forEach((trend, idx) => {
         items.push({
           id: `nav-trend-${idx}`,
@@ -224,8 +229,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       setIsOpen(false);
       setActiveIndex(-1);
 
-      if (item.type === 'query' || item.type === 'view_all' || item.type === 'trending') {
+      if (
+        item.type === 'query' ||
+        item.type === 'view_all' ||
+        item.type === 'trending' ||
+        item.type === 'recent'
+      ) {
         const q = item.query || item.title;
+        addRecentSearch(q);
         if (onSearchSubmit) {
           onSearchSubmit(q);
         } else {
@@ -236,7 +247,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         router.push(item.href);
       }
     },
-    [onSearchSubmit, router]
+    [addRecentSearch, onSearchSubmit, router]
   );
 
   // Form submit handler (Enter key without selection or button click)
@@ -252,6 +263,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     if (trimmed) {
       setIsOpen(false);
       setActiveIndex(-1);
+      addRecentSearch(trimmed);
       if (onSearchSubmit) {
         onSearchSubmit(trimmed);
       } else {
@@ -308,6 +320,19 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     setQuery(item);
     setIsOpen(false);
     setActiveIndex(-1);
+    addRecentSearch(item);
+    if (onSearchSubmit) {
+      onSearchSubmit(item);
+    } else {
+      router.push(`/search?q=${encodeURIComponent(item)}`);
+    }
+  };
+
+  const handleSelectRecent = (item: string) => {
+    setQuery(item);
+    setIsOpen(false);
+    setActiveIndex(-1);
+    addRecentSearch(item);
     if (onSearchSubmit) {
       onSearchSubmit(item);
     } else {
@@ -354,20 +379,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ? `suggestion-item-${activeIndex}`
               : undefined
           }
-          className="h-10 w-full rounded-full border border-gray-200 bg-gray-50/90 pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-400 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          className="h-10 w-full rounded-full border border-[#6b7280] bg-gray-50/90 pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-500 transition-all hover:border-[#4b5563] focus:border-brand-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-900/25"
         />
 
         {/* Right Loading Spinner or Clear Button */}
         <div className="absolute right-3.5 flex items-center gap-1.5">
-          {isLoadingSuggestions && (
-            <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-label="Loading suggestions" />
-          )}
+          {isLoadingSuggestions && <AteevraLoader size="xs" variant="customer" />}
           {query && !isLoadingSuggestions && (
             <button
               type="button"
               onClick={handleClear}
               aria-label="Clear search"
-              className="flex items-center text-gray-400 hover:text-gray-600 focus:outline-none"
+              className="flex items-center text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
             >
               <X className="h-4 w-4" />
             </button>
@@ -383,7 +406,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           role="listbox"
           data-testid="search-suggestions-dropdown"
           aria-label="Search Suggestions"
-          className="absolute left-0 right-0 top-full z-50 mt-2 max-h-[480px] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-3 shadow-2xl animate-fadeIn scroll-smooth"
+          className="absolute left-0 right-0 top-full z-50 mt-2 max-h-[480px] overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl animate-fadeIn scroll-smooth"
         >
           {isQueryEntered ? (
             <div className="space-y-3">
@@ -547,7 +570,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   <div className="flex items-center justify-between px-3 text-[11px] font-bold uppercase tracking-wider text-gray-400">
                     <span>Products</span>
                     <span className="text-[10px] font-medium text-gray-400">
-                      {suggestions.products.length} match{suggestions.products.length > 1 ? 'es' : ''}
+                      {suggestions.products.length} match
+                      {suggestions.products.length > 1 ? 'es' : ''}
                     </span>
                   </div>
                   <div className="space-y-1">
@@ -673,8 +697,68 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 })}
             </div>
           ) : (
-            /* Empty Query: Trending Searches & Popular Categories */
+            /* Empty Query: Recent Searches, Trending Searches & Popular Categories */
             <div className="space-y-4 p-1">
+              {/* Recent Searches */}
+              {recentSearches.length > 0 && (
+                <div className="space-y-2 border-b border-gray-100 pb-3">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                      <Clock className="h-3.5 w-3.5 text-brand-900" />
+                      <span>Recent Searches</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        clearRecentSearches();
+                      }}
+                      className="text-[11px] font-medium text-gray-400 hover:text-brand-900 transition-colors"
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {recentSearches.map((item, idx) => {
+                      const globalIdx = navigableItems.findIndex((i) => i.id === `nav-recent-${idx}`);
+                      const isItemActive = activeIndex === globalIdx;
+                      return (
+                        <div
+                          key={item}
+                          id={`suggestion-item-${globalIdx}`}
+                          role="option"
+                          aria-selected={isItemActive}
+                          onClick={() => handleSelectRecent(item)}
+                          onMouseEnter={() => setActiveIndex(globalIdx)}
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full pl-3 pr-1.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                            isItemActive
+                              ? 'bg-brand-900 text-white shadow-xs'
+                              : 'bg-gray-100 text-gray-700 hover:bg-brand-50 hover:text-brand-900'
+                          )}
+                        >
+                          <span>{item}</span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeRecentSearch(item);
+                            }}
+                            aria-label={`Remove ${item} from recent searches`}
+                            className={cn(
+                              'p-0.5 rounded-full hover:bg-black/10 transition-colors',
+                              isItemActive ? 'text-white/80 hover:text-white' : 'text-gray-400 hover:text-gray-600'
+                            )}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Trending Searches */}
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">

@@ -297,7 +297,7 @@ export const PdpImageGallery: React.FC<PdpImageGalleryProps> = ({
                 aria-label={`Select product image ${idx + 1}`}
                 aria-pressed={isSelected}
                 className={cn(
-                  'relative h-20 w-20 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-gray-50',
+                  'relative h-20 w-20 rounded-lg overflow-hidden border-2 transition-all cursor-pointer bg-gray-50',
                   isSelected
                     ? 'border-brand-600 ring-2 ring-brand-500/30 opacity-100 shadow-sm scale-[1.02]'
                     : 'border-gray-200/80 opacity-70 hover:opacity-100 hover:border-gray-400'
@@ -342,7 +342,7 @@ export const PdpImageGallery: React.FC<PdpImageGalleryProps> = ({
           onMouseLeave={() => setIsDesktopZoomed(false)}
           className={cn(
             'relative w-full overflow-hidden bg-gray-50 border border-gray-100 select-none group cursor-pointer md:cursor-default focus-visible:ring-2 focus-visible:ring-brand-500',
-            isCompact ? 'aspect-[4/5] sm:aspect-[3/4] rounded-xl' : 'aspect-[3/4] rounded-2xl'
+            isCompact ? 'aspect-[4/5] sm:aspect-[3/4] rounded-lg' : 'aspect-[3/4] rounded-lg'
           )}
         >
           {/* Base Image with Desktop Zoom */}

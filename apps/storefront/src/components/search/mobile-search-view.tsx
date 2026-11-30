@@ -8,6 +8,7 @@ import {
   X,
   Sparkles,
   TrendingUp,
+  Clock,
   FolderTree,
   SearchX,
   AlertCircle,
@@ -21,6 +22,7 @@ import { MobileBackButton } from '../ui/mobile-back-button';
 import { ProductCard } from '../sections/product-card';
 import { ProductCardSkeleton } from '../ui/skeleton';
 import { useSearch } from '../../hooks/use-search';
+import { useRecentSearches } from '../../hooks/use-recent-searches';
 import { StorefrontProduct } from '../../lib/commerce';
 import { cn } from '../../lib/utils';
 import { POPULAR_CATEGORIES, TRENDING_SEARCHES } from '../layout/search-bar';
@@ -60,6 +62,9 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
+    useRecentSearches();
+
   // Phase 14 useSearch hook for debounced suggestions & cancellation
   const {
     suggestions,
@@ -85,6 +90,10 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
     // Update URL seamlessly for back/forward navigation & shareability
     const targetUrl = trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search';
     window.history.replaceState(null, '', targetUrl);
+
+    if (trimmed) {
+      addRecentSearch(trimmed);
+    }
 
     try {
       const params = new URLSearchParams({
@@ -189,6 +198,15 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
 
   const handleSelectTrending = (term: string) => {
     setQuery(term);
+    addRecentSearch(term);
+    if (inputRef.current) {
+      inputRef.current.blur();
+    }
+  };
+
+  const handleSelectRecent = (term: string) => {
+    setQuery(term);
+    addRecentSearch(term);
     if (inputRef.current) {
       inputRef.current.blur();
     }
@@ -308,7 +326,7 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
 
         {/* 4. Zero Search Results (ZSR) State */}
         {isZsr && (
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center my-4 shadow-2xs">
+          <div className="rounded-lg border border-gray-200 bg-white p-5 text-center my-4 shadow-2xs">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 mb-3">
               <SearchX className="h-6 w-6" />
             </div>
@@ -410,7 +428,48 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
         {/* 6. Empty Query Default State (No Query Entered) */}
         {!trimmedQuery && products.length === 0 && !isLoadingProducts && (
           <div className="space-y-5 py-4">
-            <div className="space-y-2.5">
+            {/* Recent Searches */}
+            {recentSearches.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500">
+                    <Clock className="h-4 w-4 text-brand-900" />
+                    <span>Recent Searches</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearRecentSearches}
+                    className="text-[11px] font-medium text-gray-400 hover:text-brand-900 transition-colors"
+                  >
+                    Clear all
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {recentSearches.map((item) => (
+                    <div
+                      key={item}
+                      onClick={() => handleSelectRecent(item)}
+                      className="inline-flex items-center gap-1 rounded-full bg-white border border-gray-200 pl-3 pr-1.5 py-1 text-xs font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-900 transition-colors cursor-pointer"
+                    >
+                      <span>{item}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeRecentSearch(item);
+                        }}
+                        aria-label={`Remove ${item} from recent searches`}
+                        className="p-0.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className={cn('space-y-2.5', recentSearches.length > 0 && 'border-t border-gray-200/80 pt-4')}>
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500">
                 <TrendingUp className="h-4 w-4 text-brand-600" />
                 <span>Trending Searches</span>
@@ -440,7 +499,7 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
                   <Link
                     key={cat.name}
                     href={cat.href}
-                    className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 text-xs font-bold text-gray-700 hover:border-brand-300 hover:bg-brand-50 transition-colors shadow-2xs"
+                    className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 text-xs font-bold text-gray-700 hover:border-brand-300 hover:bg-brand-50 transition-colors shadow-2xs"
                   >
                     <span>{cat.name}</span>
                     <ChevronRight className="h-4 w-4 text-gray-400" />

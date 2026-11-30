@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { fetchCollectionByHandle, fetchPlpProducts } from '../../../lib/commerce';
 import { constructMetadata } from '../../../lib/seo';
 import { PlpView } from '../../../components/plp';
+import { CategoryHeroBanner } from '../../../components/category';
 
 export const revalidate = 60; // ISR revalidation every 60 seconds
 
@@ -33,13 +34,13 @@ export async function generateMetadata({ params, searchParams }: CollectionPlpPr
 
   if (!collection) {
     return {
-      title: 'Collection Not Found | EcomFashion',
+      title: 'Collection Not Found | Ateevra',
       robots: { index: false, follow: false },
     };
   }
 
   return constructMetadata({
-    title: `${collection.title} | Curated Collection`,
+    title: `${collection.title} | Curated Collection | Ateevra`,
     description:
       collection.description ||
       `Explore our handpicked ${collection.title} styles with pure fabrics, limited edition designs, and fast delivery across India.`,
@@ -87,11 +88,23 @@ export default async function CollectionPlpPage({ params, searchParams = {} }: C
 
   return (
     <main className="min-h-screen bg-white">
-      <PlpView
+      {/* Editorial Collection Hero Banner */}
+      <CategoryHeroBanner
         title={collection.title}
+        categoryHandle={params.handle}
+        description={
+          collection.description ||
+          'Exclusive collection featuring limited-run silhouettes and premium quality artisanal craftsmanship.'
+        }
+        itemCount={totalCount}
+      />
+
+      {/* Filterable PLP Catalog View */}
+      <PlpView
+        title={`${collection.title} Catalog`}
         subtitle={
           collection.description ||
-          `Exclusive collection featuring limited-run silhouettes and premium quality artisanal craftsmanship.`
+          'Exclusive collection featuring limited-run silhouettes and premium quality artisanal craftsmanship.'
         }
         badge="CURATED COLLECTION"
         breadcrumbs={[

@@ -25,10 +25,10 @@ export const ShippingSelector: React.FC<ShippingSelectorProps> = ({ className })
   const hasAddress = Boolean(cart?.shippingAddress);
 
   return (
-    <div className={cn('bg-white rounded-2xl border border-gray-100 p-6 shadow-sm', className)}>
+    <div className={cn('bg-white rounded-lg border border-gray-100 p-6 shadow-sm', className)}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-3">
-          <div className="p-2.5 bg-brand-50 text-brand-700 rounded-xl">
+          <div className="p-2.5 bg-brand-50 text-brand-700 rounded-lg">
             <Truck className="w-5 h-5" />
           </div>
           <div>
@@ -52,7 +52,7 @@ export const ShippingSelector: React.FC<ShippingSelectorProps> = ({ className })
       </div>
 
       {shippingError && (
-        <div className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start justify-between text-xs text-red-700">
+        <div className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-lg flex items-start justify-between text-xs text-red-700">
           <div className="flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
             <span>{shippingError}</span>
@@ -68,18 +68,18 @@ export const ShippingSelector: React.FC<ShippingSelectorProps> = ({ className })
       )}
 
       {!hasAddress ? (
-        <div className="p-4 bg-gray-50 rounded-xl border border-dashed border-gray-200 text-center">
+        <div className="p-4 bg-gray-50 rounded-lg border border-dashed border-gray-200 text-center">
           <p className="text-xs text-gray-600 font-medium">
             Please select or add a delivery address above to view eligible shipping options.
           </p>
         </div>
       ) : isLoadingShipping ? (
         <div className="space-y-3">
-          <div className="h-16 bg-gray-100 rounded-xl animate-pulse" />
-          <div className="h-16 bg-gray-100 rounded-xl animate-pulse" />
+          <div className="h-16 bg-gray-100 rounded-lg animate-pulse" />
+          <div className="h-16 bg-gray-100 rounded-lg animate-pulse" />
         </div>
       ) : shippingOptions.length === 0 ? (
-        <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-center">
+        <div className="p-4 bg-amber-50 rounded-lg border border-amber-200 text-center">
           <p className="text-xs text-amber-800 font-medium">
             No shipping options available for this delivery address. Please verify your pincode or select another address.
           </p>
@@ -99,7 +99,7 @@ export const ShippingSelector: React.FC<ShippingSelectorProps> = ({ className })
                   }
                 }}
                 className={cn(
-                  'flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer select-none',
+                  'flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer select-none',
                   isSelected
                     ? 'border-brand-600 bg-brand-50/40 ring-1 ring-brand-600 shadow-sm'
                     : 'border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50/50',

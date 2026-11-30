@@ -10,7 +10,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        'rounded-xl bg-white text-gray-950 transition-shadow',
+        'rounded-lg bg-white text-gray-950 transition-shadow',
         variant === 'default' && 'border border-gray-200 shadow-sm',
         variant === 'outline' && 'border border-gray-300',
         variant === 'flat' && 'bg-gray-50 border border-gray-100',

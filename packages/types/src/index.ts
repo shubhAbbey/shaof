@@ -1,7 +1,8 @@
-export * from './search.js';
-export * from './auth.js';
-export * from './cms.js';
-export * from './commerce.js';
+export * from './search';
+export * from './auth';
+export * from './cms';
+export * from './commerce';
+export * from './marketplace';
 
 export interface ApiResponse<T> {
   success: boolean;

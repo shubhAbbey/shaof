@@ -17,7 +17,6 @@ import {
   Sparkles,
   Tag,
   MapPin,
-  CheckCircle2,
   Heart,
 } from 'lucide-react';
 import { Container } from '../../components/ui/container';
@@ -81,7 +80,7 @@ export default function CartPage() {
     return (
       <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/20">
         <Container size="md">
-          <div className="bg-white rounded-3xl p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-lg mx-auto">
+          <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-lg mx-auto">
             <div className="h-24 w-24 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
               <ShoppingBag className="h-12 w-12 stroke-[1.5]" />
             </div>
@@ -98,7 +97,7 @@ export default function CartPage() {
                 variant="primary"
                 size="lg"
                 onClick={() => router.push('/category/women')}
-                className="w-full sm:w-auto font-bold"
+                className="w-full sm:w-auto font-bold rounded-lg"
                 leftIcon={<Sparkles className="h-4 w-4" />}
               >
                 Explore Women Edit
@@ -107,7 +106,7 @@ export default function CartPage() {
                 variant="outline"
                 size="lg"
                 onClick={() => router.push('/wishlist')}
-                className="w-full sm:w-auto font-semibold"
+                className="w-full sm:w-auto font-semibold rounded-lg"
                 leftIcon={<Heart className="h-4 w-4" />}
               >
                 View Wishlist
@@ -122,7 +121,7 @@ export default function CartPage() {
   // 3. Active Cart Page
   return (
     <div className="min-h-[75vh] py-8 sm:py-12 bg-gray-50/30">
-      <Container size="xl">
+      <Container size="xl" className="pb-28 lg:pb-0">
         <div className="space-y-6 sm:space-y-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-5">
@@ -143,7 +142,7 @@ export default function CartPage() {
 
           {/* Error Banner */}
           {error && (
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 text-red-800 border border-red-100 text-sm">
+            <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 text-red-800 border border-red-100 text-sm">
               <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
               <span className="flex-1 font-medium">{error}</span>
               <button
@@ -160,15 +159,15 @@ export default function CartPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Column: Cart Items & Future Extension Slots (8 Cols) */}
             <div className="lg:col-span-8 space-y-5">
-              {/* Delivery Address Slot (Phase 23 Customer Address Book Integration) */}
+              {/* Delivery Address Slot */}
               <div
                 data-testid="cart-address-slot"
-                className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100"
+                className="bg-white rounded-lg p-4 sm:p-5 shadow-xs border border-gray-100"
               >
                 {!isAuthenticated ? (
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                      <div className="h-10 w-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                         <MapPin className="h-5 w-5" />
                       </div>
                       <div>
@@ -181,7 +180,7 @@ export default function CartPage() {
                       size="sm"
                       data-testid="cart-address-login-btn"
                       onClick={() => openLogin('/cart')}
-                      className="font-bold text-brand-600 border-brand-200 hover:bg-brand-50"
+                      className="font-bold text-brand-600 border-brand-200 hover:bg-brand-50 rounded-lg"
                     >
                       Sign In to Select
                     </Button>
@@ -192,7 +191,7 @@ export default function CartPage() {
                     return (
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                          <div className="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="h-10 w-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
                             <MapPin className="h-5 w-5" />
                           </div>
                           <div className="space-y-0.5">
@@ -223,7 +222,7 @@ export default function CartPage() {
                           size="sm"
                           data-testid="cart-change-address-btn"
                           onClick={() => openAddressDrawer('list')}
-                          className="font-bold text-brand-600 border-gray-200 hover:border-brand-500 hover:bg-brand-50 shrink-0 self-end sm:self-center"
+                          className="font-bold text-brand-600 border-gray-200 hover:border-brand-500 hover:bg-brand-50 shrink-0 self-end sm:self-center rounded-lg"
                         >
                           Change Address
                         </Button>
@@ -233,7 +232,7 @@ export default function CartPage() {
                 ) : (
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                      <div className="h-10 w-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                         <MapPin className="h-5 w-5" />
                       </div>
                       <div>
@@ -251,7 +250,7 @@ export default function CartPage() {
                       data-testid="cart-select-address-btn"
                       onClick={() => openAddressDrawer(addresses.length > 0 ? 'list' : 'add')}
                       leftIcon={<Plus className="h-3.5 w-3.5" />}
-                      className="font-bold shrink-0"
+                      className="font-bold shrink-0 rounded-lg"
                     >
                       {addresses.length > 0 ? 'Select Address' : 'Add Address'}
                     </Button>
@@ -260,10 +259,10 @@ export default function CartPage() {
               </div>
 
               {/* Shipping Method Selector */}
-              <ShippingSelector className="mb-6" />
+              <ShippingSelector className="mb-6 rounded-lg" />
 
               {/* Items Card List */}
-              <div className="bg-white rounded-2xl shadow-xs border border-gray-100 divide-y divide-gray-100 overflow-hidden">
+              <div className="bg-white rounded-lg shadow-xs border border-gray-100 divide-y divide-gray-100 overflow-hidden">
                 {cart.items.map((item) => {
                   const hasOptions = item.options && Object.keys(item.options).length > 0;
                   const optionsText = hasOptions
@@ -279,7 +278,7 @@ export default function CartPage() {
                       className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center"
                     >
                       {/* Product Thumbnail */}
-                      <div className="relative h-28 w-24 rounded-xl bg-gray-50 overflow-hidden shrink-0 border border-gray-100">
+                      <div className="relative h-28 w-24 rounded-lg bg-gray-50 overflow-hidden shrink-0 border border-gray-100">
                         {item.thumbnail ? (
                           <Image
                             src={item.thumbnail}
@@ -335,7 +334,7 @@ export default function CartPage() {
                         {/* Price & Quantity Controls */}
                         <div className="flex flex-wrap items-center justify-between gap-4 pt-1 border-t border-gray-50">
                           {/* Quantity Selector */}
-                          <div className="flex items-center border border-gray-200 rounded-xl bg-white shadow-2xs">
+                          <div className="flex items-center border border-gray-200 rounded-lg bg-white shadow-2xs">
                             <button
                               type="button"
                               data-testid={`cart-qty-minus-${item.id}`}
@@ -382,7 +381,7 @@ export default function CartPage() {
 
               {/* Service & Trust Guarantees */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="bg-white p-4 rounded-xl border border-gray-100 flex items-center gap-3">
+                <div className="bg-white p-4 rounded-lg border border-gray-100 flex items-center gap-3">
                   <Truck className="h-5 w-5 text-brand-600 shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-gray-900">Free Delivery</p>
@@ -390,7 +389,7 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-gray-100 flex items-center gap-3">
+                <div className="bg-white p-4 rounded-lg border border-gray-100 flex items-center gap-3">
                   <RotateCcw className="h-5 w-5 text-brand-600 shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-gray-900">7-Day Returns</p>
@@ -398,7 +397,7 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-gray-100 flex items-center gap-3">
+                <div className="bg-white p-4 rounded-lg border border-gray-100 flex items-center gap-3">
                   <ShieldCheck className="h-5 w-5 text-brand-600 shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-gray-900">100% Authentic</p>
@@ -410,10 +409,10 @@ export default function CartPage() {
 
             {/* Right Column: Coupon Slot & Authoritative Medusa Order Summary (4 Cols) */}
             <div className="lg:col-span-4 space-y-4">
-              {/* Promotion / Coupon Slot (Designated Extension Point) */}
+              {/* Promotion / Coupon Slot */}
               <div
                 data-testid="cart-coupon-slot"
-                className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100 flex items-center justify-between gap-3"
+                className="bg-white rounded-lg p-4 sm:p-5 shadow-xs border border-gray-100 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -428,7 +427,7 @@ export default function CartPage() {
               </div>
 
               {/* Authoritative Order Summary Card */}
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 space-y-5 sticky top-24">
+              <div className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-5 sticky top-24">
                 <h2 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">Order Summary</h2>
 
                 {/* Totals Breakdown */}
@@ -477,7 +476,7 @@ export default function CartPage() {
                   onClick={handleCheckout}
                   disabled={isMutating}
                   rightIcon={<ArrowRight className="h-5 w-5" />}
-                  className="w-full shadow-md text-base py-3.5 font-bold"
+                  className="w-full shadow-md text-base py-3.5 font-bold rounded-lg"
                 >
                   Proceed to Checkout
                 </Button>
@@ -492,6 +491,34 @@ export default function CartPage() {
           </div>
         </div>
       </Container>
+
+      {/* Mobile Sticky Checkout Action Strip (msite only: lg:hidden) */}
+      <div
+        data-testid="cart-mobile-sticky-strip"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 shadow-lg"
+      >
+        <div className="flex items-center justify-between gap-4 max-w-lg mx-auto">
+          <div className="flex flex-col">
+            <span className="text-[11px] text-gray-500 font-medium">
+              Total ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+            </span>
+            <span data-testid="cart-mobile-total-amount" className="text-lg font-black text-brand-600">
+              {formatINR(total)}
+            </span>
+          </div>
+          <Button
+            variant="primary"
+            size="md"
+            data-testid="cart-mobile-checkout-btn"
+            onClick={handleCheckout}
+            disabled={isMutating}
+            rightIcon={<ArrowRight className="h-4 w-4" />}
+            className="font-bold px-6 py-2.5 shadow-sm rounded-lg"
+          >
+            Checkout
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

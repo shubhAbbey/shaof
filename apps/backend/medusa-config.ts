@@ -1,6 +1,8 @@
+import path from 'path';
 import { loadEnv, defineConfig } from '@medusajs/framework/utils';
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd());
+loadEnv(process.env.NODE_ENV || 'development', __dirname);
 
 export default defineConfig({
   projectConfig: {
@@ -26,6 +28,9 @@ export default defineConfig({
   modules: [
     {
       resolve: './src/modules/wishlist',
+    },
+    {
+      resolve: './src/modules/marketplace',
     },
   ],
   admin: {

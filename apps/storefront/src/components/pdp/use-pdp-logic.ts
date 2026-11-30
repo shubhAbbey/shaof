@@ -41,6 +41,7 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1.5);
   const [isAddingToCart, setIsAddingToCart] = useState<boolean>(false);
+  const [isAddedToCart, setIsAddedToCart] = useState<boolean>(false);
   const [isBuyingNow, setIsBuyingNow] = useState<boolean>(false);
   const [isWishlisting, setIsWishlisting] = useState<boolean>(false);
 
@@ -116,6 +117,7 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
   // 3. Option Selection Handler
   const handleSelectOption = useCallback(
     (optionTitle: string, value: string) => {
+      setIsAddedToCart(false);
       setSelectedOptions((prev) => {
         const next = { ...prev, [optionTitle]: value };
         return next;
@@ -156,6 +158,7 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
       const success = await addToCart(variantId, quantity);
 
       if (success) {
+        setIsAddedToCart(true);
         const variantTitle = selectedVariant?.title && selectedVariant.title !== 'Default Variant'
           ? ` (${selectedVariant.title})`
           : '';
@@ -274,6 +277,8 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
     zoomLevel,
     setZoomLevel,
     isAddingToCart,
+    isAddedToCart,
+    setIsAddedToCart,
     isBuyingNow,
     isWishlisting,
     isWishlisted,

@@ -418,11 +418,13 @@ export interface ApiGlobalSettingGlobalSetting extends Struct.SingleTypeSchema {
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::global-setting.global-setting'> &
       Schema.Attribute.Private;
+    logo: Schema.Attribute.Media<'images'>;
+    logoIcon: Schema.Attribute.String & Schema.Attribute.DefaultTo<'sparkles'>;
     publishedAt: Schema.Attribute.DateTime;
     siteName: Schema.Attribute.String &
       Schema.Attribute.Required &
-      Schema.Attribute.DefaultTo<'EcomFashion'>;
-    siteTagline: Schema.Attribute.String & Schema.Attribute.DefaultTo<'India Modern Edit'>;
+      Schema.Attribute.DefaultTo<'Ateevra'>;
+    siteTagline: Schema.Attribute.String & Schema.Attribute.DefaultTo<'Made For Your Vibe'>;
     trendingSearches: Schema.Attribute.JSON;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> & Schema.Attribute.Private;

@@ -15,8 +15,6 @@ import {
   ShoppingBag,
   ArrowLeft,
   Lock,
-  Loader2,
-  RefreshCw,
   Plus,
   Smartphone,
   Landmark,
@@ -25,6 +23,7 @@ import {
 import { Container } from '../../components/ui/container';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
+import { AteevraLoader } from '../../components/ui/ateevra-loader';
 import { useCart } from '../../context/cart-context';
 import { useAuth } from '../../context/auth-context';
 import { useAddress } from '../../context/address-context';
@@ -82,8 +81,8 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/30">
         <Container size="sm">
-          <div className="bg-white rounded-3xl p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-md mx-auto">
-            <div className="h-20 w-20 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
+          <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-md mx-auto">
+            <div className="h-20 w-20 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
               <Lock className="h-10 w-10" />
             </div>
             <div className="space-y-2">
@@ -96,7 +95,7 @@ export default function CheckoutPage() {
               variant="primary"
               size="lg"
               onClick={() => openLogin('/checkout')}
-              className="w-full font-bold shadow-md"
+              className="w-full font-bold shadow-md rounded-lg"
             >
               Sign In to Continue Checkout
             </Button>
@@ -122,10 +121,10 @@ export default function CheckoutPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-8 space-y-4">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-36 bg-white rounded-2xl p-6 border border-gray-100 animate-pulse" />
+                  <div key={i} className="h-36 bg-white rounded-lg p-6 border border-gray-100 animate-pulse" />
                 ))}
               </div>
-              <div className="lg:col-span-4 h-72 bg-white rounded-2xl p-6 border border-gray-100 animate-pulse" />
+              <div className="lg:col-span-4 h-72 bg-white rounded-lg p-6 border border-gray-100 animate-pulse" />
             </div>
           </div>
         </Container>
@@ -138,7 +137,7 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/30">
         <Container size="md">
-          <div className="bg-white rounded-3xl p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-md mx-auto">
+          <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-md mx-auto">
             <div className="h-20 w-20 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
               <ShoppingBag className="h-10 w-10" />
             </div>
@@ -152,7 +151,7 @@ export default function CheckoutPage() {
               variant="primary"
               size="lg"
               onClick={() => router.push('/category/women')}
-              className="w-full font-bold"
+              className="w-full font-bold rounded-lg"
             >
               Explore Collection
             </Button>
@@ -265,7 +264,7 @@ export default function CheckoutPage() {
             key: rzpOrder.keyId,
             amount: rzpOrder.amount,
             currency: rzpOrder.currency || 'INR',
-            name: 'EcomFashion MVP',
+            name: 'Ateevra MVP',
             description: `Order Checkout (${itemCount} items)`,
             order_id: rzpOrder.id,
             prefill: {
@@ -348,14 +347,14 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-[80vh] py-8 sm:py-12 bg-gray-50/40">
-      <Container size="xl">
+      <Container size="xl" className="pb-28 lg:pb-0">
         <div className="space-y-6 sm:space-y-8">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200 pb-5">
             <div className="flex items-center gap-3">
               <Link
                 href="/cart"
-                className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 transition-colors"
+                className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 transition-colors"
                 aria-label="Back to Cart"
               >
                 <ArrowLeft className="h-5 w-5" />
@@ -378,7 +377,7 @@ export default function CheckoutPage() {
 
           {/* Error Banner */}
           {errorMessage && (
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 text-red-800 border border-red-100 text-sm">
+            <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 text-red-800 border border-red-100 text-sm">
               <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
               <span className="flex-1 font-medium">{errorMessage}</span>
               <button
@@ -398,7 +397,7 @@ export default function CheckoutPage() {
               {/* Step 1: Delivery Address */}
               <div
                 data-testid="checkout-address-step"
-                className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 space-y-4"
+                className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-4"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <div className="flex items-center gap-2.5">
@@ -413,7 +412,7 @@ export default function CheckoutPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => openAddressDrawer('list')}
-                      className="text-xs font-bold text-brand-600 border-gray-200 hover:bg-brand-50"
+                      className="text-xs font-bold text-brand-600 border-gray-200 hover:bg-brand-50 rounded-lg"
                     >
                       Change
                     </Button>
@@ -421,7 +420,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {deliveryAddress ? (
-                  <div className="flex items-start gap-3 bg-gray-50/60 p-4 rounded-xl border border-gray-100">
+                  <div className="flex items-start gap-3 bg-gray-50/60 p-4 rounded-lg border border-gray-100">
                     <MapPin className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -443,7 +442,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl bg-amber-50/60 border border-amber-200/70">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-lg bg-amber-50/60 border border-amber-200/70">
                     <div className="flex items-center gap-3">
                       <MapPin className="h-5 w-5 text-amber-600 shrink-0" />
                       <p className="text-xs font-semibold text-amber-900">
@@ -455,7 +454,7 @@ export default function CheckoutPage() {
                       size="sm"
                       onClick={() => openAddressDrawer(addresses.length > 0 ? 'list' : 'add')}
                       leftIcon={<Plus className="h-3.5 w-3.5" />}
-                      className="font-bold shrink-0"
+                      className="font-bold shrink-0 rounded-lg"
                     >
                       {addresses.length > 0 ? 'Select Address' : 'Add Address'}
                     </Button>
@@ -466,7 +465,7 @@ export default function CheckoutPage() {
               {/* Step 2: Shipping Method */}
               <div
                 data-testid="checkout-shipping-step"
-                className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 space-y-4"
+                className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-4"
               >
                 <div className="flex items-center gap-2.5 border-b border-gray-100 pb-3">
                   <span className="h-6 w-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">
@@ -481,7 +480,7 @@ export default function CheckoutPage() {
               {/* Step 3: Payment Method */}
               <div
                 data-testid="checkout-payment-step"
-                className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 space-y-4"
+                className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-4"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <div className="flex items-center gap-2.5">
@@ -500,7 +499,7 @@ export default function CheckoutPage() {
                   {/* Option 1: UPI (Google Pay, PhonePe, Paytm, QR) */}
                   <label
                     data-testid="payment-method-upi"
-                    className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'razorpay' && selectedSubMethod === 'upi'
                         ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
@@ -542,7 +541,7 @@ export default function CheckoutPage() {
                   {/* Option 2: Credit & Debit Cards */}
                   <label
                     data-testid="payment-method-card"
-                    className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'razorpay' && selectedSubMethod === 'card'
                         ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
@@ -584,7 +583,7 @@ export default function CheckoutPage() {
                   {/* Option 3: Netbanking */}
                   <label
                     data-testid="payment-method-netbanking"
-                    className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'razorpay' && selectedSubMethod === 'netbanking'
                         ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
@@ -622,7 +621,7 @@ export default function CheckoutPage() {
                   {/* Option 4: Cash on Delivery (COD) */}
                   <label
                     data-testid="payment-method-cod"
-                    className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'cod'
                         ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
@@ -662,7 +661,7 @@ export default function CheckoutPage() {
 
             {/* Right Column: Authoritative Order Summary & CTA (4 Cols) */}
             <div className="lg:col-span-4 space-y-4 sticky top-24">
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 space-y-5">
+              <div className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-5">
                 <h2 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">
                   Order Summary ({itemCount} items)
                 </h2>
@@ -744,11 +743,11 @@ export default function CheckoutPage() {
                   data-testid="checkout-submit-btn"
                   onClick={handleProceedToPayment}
                   disabled={isProcessing}
-                  className="w-full font-bold text-base py-3.5 shadow-md"
+                  className="w-full font-bold text-base py-3.5 shadow-md rounded-lg"
                 >
                   {isProcessing ? (
                     <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <AteevraLoader size="xs" variant="white" className="shrink-0" />
                       Processing Order...
                     </span>
                   ) : paymentMethod === 'razorpay' ? (
@@ -775,6 +774,50 @@ export default function CheckoutPage() {
           </div>
         </div>
       </Container>
+
+      {/* Mobile Sticky Payment Action Strip (msite only: lg:hidden) */}
+      <div
+        data-testid="checkout-mobile-sticky-strip"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 shadow-lg"
+      >
+        <div className="flex items-center justify-between gap-4 max-w-lg mx-auto">
+          <div className="flex flex-col">
+            <span className="text-[11px] text-gray-500 font-medium">
+              Total ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+            </span>
+            <span data-testid="checkout-mobile-total-amount" className="text-lg font-black text-brand-600">
+              {formatINR(total)}
+            </span>
+          </div>
+          <Button
+            variant="primary"
+            size="md"
+            data-testid="checkout-mobile-submit-btn"
+            onClick={handleProceedToPayment}
+            disabled={isProcessing}
+            className="font-bold px-5 py-2.5 shadow-sm rounded-lg"
+          >
+            {isProcessing ? (
+              <span className="flex items-center gap-1.5">
+                <AteevraLoader size="xs" variant="white" className="shrink-0" />
+                Processing...
+              </span>
+            ) : paymentMethod === 'razorpay' ? (
+              selectedSubMethod === 'upi' ? (
+                'Pay via UPI'
+              ) : selectedSubMethod === 'card' ? (
+                'Pay via Card'
+              ) : selectedSubMethod === 'netbanking' ? (
+                'Pay via Netbanking'
+              ) : (
+                'Pay Online'
+              )
+            ) : (
+              'Confirm COD'
+            )}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

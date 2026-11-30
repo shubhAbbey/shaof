@@ -1,0 +1,45 @@
+{
+  "collectionName": "components_sections_benefit_strips",
+  "info": {
+    "displayName": "Benefit Strip",
+    "icon": "shield",
+    "description": "Policy-backed trust, assurance, and benefit highlight strip"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "showTitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "showSubtitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "hideTitle": {
+      "type": "boolean",
+      "default": false
+    },
+    "hideSubtitle": {
+      "type": "boolean",
+      "default": false
+    },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "elements.value-prop"
+    },
+    "hideOnMobile": {
+      "type": "boolean",
+      "default": false
+    },
+    "backgroundColor": {
+      "type": "string"
+    }
+  }
+}

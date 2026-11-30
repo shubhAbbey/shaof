@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMiniPdp } from '../../context/mini-pdp-context';
 import { usePdpLogic } from './use-pdp-logic';
 import { PdpImageGallery } from './pdp-image-gallery';
@@ -10,8 +11,9 @@ import { Dialog } from '../ui/dialog';
 import { Drawer } from '../ui/drawer';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
+import { AteevraLoader } from '../ui/ateevra-loader';
 import { formatINR, cn } from '../../lib/utils';
-import { ShoppingBag, Zap, Heart, ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import { ShoppingBag, Zap, Heart, ArrowRight, Loader2, Sparkles, Share2 } from 'lucide-react';
 
 export const MiniPdpModal: React.FC = () => {
   const { isOpen, detailedProduct, isLoading, closeMiniPdp } = useMiniPdp();
@@ -26,10 +28,47 @@ const MiniPdpContent: React.FC<{
   isLoading: boolean;
   onClose: () => void;
 }> = ({ product, isLoading, onClose }) => {
+  const router = useRouter();
   const pdp = usePdpLogic({
     product,
-    onAddToCartSuccess: onClose,
   });
+
+  const handleShare = async () => {
+    const canonicalUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/product/${product.handle}`
+        : `/product/${product.handle}`;
+
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: product.title,
+          text: `Explore ${product.title}`,
+          url: canonicalUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(canonicalUrl);
+      }
+    } catch (err) {
+      console.error('Failed to copy share URL:', err);
+    }
+  };
+
+  const handleAddToCartClick = async () => {
+    if (pdp.isAddedToCart) {
+      onClose();
+      router.push('/cart');
+      return;
+    }
+    await pdp.handleAddToCart();
+  };
 
   const colorOption = product.options?.find(
     (opt: any) => opt.title.toLowerCase().includes('color') || opt.title.toLowerCase().includes('shade')
@@ -127,27 +166,26 @@ const MiniPdpContent: React.FC<{
                 <Button
                   variant="primary"
                   size="md"
-                  onClick={pdp.handleAddToCart}
+                  onClick={handleAddToCartClick}
                   disabled={!pdp.isAvailable || pdp.isAddingToCart}
-                  className="flex-1 font-bold"
+                  className="flex-1 font-bold rounded-lg"
                 >
                   {pdp.isAddingToCart ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+                    <>
+                      <AteevraLoader size="xs" variant="white" className="mr-1.5 shrink-0" />
+                      <span>Adding...</span>
+                    </>
+                  ) : pdp.isAddedToCart ? (
+                    <>
+                      <ArrowRight className="h-4 w-4 mr-1.5" />
+                      <span>Go To Cart</span>
+                    </>
                   ) : (
-                    <ShoppingBag className="h-4 w-4 mr-1.5" />
+                    <>
+                      <ShoppingBag className="h-4 w-4 mr-1.5" />
+                      <span>Add to Cart</span>
+                    </>
                   )}
-                  {pdp.isAddingToCart ? 'Adding...' : 'Add to Bag'}
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={pdp.handleBuyNow}
-                  disabled={!pdp.isAvailable || pdp.isBuyingNow}
-                  className="flex-1 font-bold bg-gray-900 text-white hover:bg-gray-800"
-                >
-                  <Zap className="h-4 w-4 mr-1.5 text-amber-400" />
-                  Buy Now
                 </Button>
 
                 <button
@@ -181,7 +219,7 @@ const MiniPdpContent: React.FC<{
           onClose={onClose}
           position="bottom"
           size="full"
-          className="max-h-[80vh] rounded-t-3xl overflow-hidden flex flex-col p-0"
+          className="max-h-[85vh] rounded-t-lg overflow-hidden flex flex-col p-0"
         >
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -273,31 +311,61 @@ const MiniPdpContent: React.FC<{
             </div>
           </div>
 
-          {/* Sticky Bottom Actions */}
+          {/* Sticky Bottom Actions on Mobile Mini-PDP */}
           <div className="border-t border-gray-100 bg-white p-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShare}
+              data-testid="mini-pdp-share-btn"
+              aria-label="Share this product"
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors shrink-0"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={pdp.handleToggleWishlist}
+              disabled={pdp.isWishlisting}
+              data-testid="mini-pdp-wishlist-btn"
+              aria-label="Wishlist"
+              className={cn(
+                'flex h-11 w-11 items-center justify-center rounded-lg border transition-colors shrink-0',
+                pdp.isWishlisted
+                  ? 'border-brand-600 bg-brand-50 text-brand-600 ring-2 ring-brand-500/20'
+                  : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+              )}
+            >
+              {pdp.isWishlisting ? (
+                <AteevraLoader size="xs" variant="customer" className="shrink-0" />
+              ) : (
+                <Heart className={cn('h-4 w-4', pdp.isWishlisted && 'fill-brand-600 text-brand-600')} />
+              )}
+            </button>
+
             <Button
               variant="primary"
               size="md"
-              onClick={pdp.handleAddToCart}
+              onClick={handleAddToCartClick}
               disabled={!pdp.isAvailable || pdp.isAddingToCart}
-              className="flex-1 font-bold"
+              className="flex-1 h-11 font-bold text-xs sm:text-sm rounded-lg"
             >
               {pdp.isAddingToCart ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                <>
+                  <AteevraLoader size="xs" variant="white" className="mr-1.5 shrink-0" />
+                  <span>Adding...</span>
+                </>
+              ) : pdp.isAddedToCart ? (
+                <>
+                  <ArrowRight className="h-4 w-4 mr-1.5" />
+                  <span>Go To Cart</span>
+                </>
               ) : (
-                <ShoppingBag className="h-4 w-4 mr-1" />
+                <>
+                  <ShoppingBag className="h-4 w-4 mr-1.5" />
+                  <span>Add To Cart</span>
+                </>
               )}
-              {pdp.isAddingToCart ? 'Adding...' : 'Add to Bag'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={pdp.handleBuyNow}
-              disabled={!pdp.isAvailable || pdp.isBuyingNow}
-              className="flex-1 font-bold bg-gray-900 text-white hover:bg-gray-800"
-            >
-              <Zap className="h-4 w-4 mr-1 text-amber-400" />
-              Buy Now
             </Button>
           </div>
         </Drawer>
