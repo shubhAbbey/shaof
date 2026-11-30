@@ -61,7 +61,14 @@ export async function fetchStrapi<T>(
         if (res.status === 404) {
           return null;
         }
-        console.error(`Strapi fetch error: HTTP ${res.status} for ${url}`);
+        let errorDetails = '';
+        try {
+          const errJson = await res.json();
+          errorDetails = errJson?.error?.message ? ` - ${errJson.error.message}` : ` - ${JSON.stringify(errJson)}`;
+        } catch {
+          // ignore error parsing failure
+        }
+        console.error(`Strapi fetch error: HTTP ${res.status} for ${url}${errorDetails}`);
         return null;
       }
 
@@ -93,11 +100,19 @@ export async function fetchCmsPage(slug: string): Promise<CmsPageDto | null> {
 }
 
 /**
- * Fetch navigation menu by handle.
+ * Fetch navigation menu by handle with automatic seed-handle fallback.
  */
 export async function fetchCmsNavigation(handle: string): Promise<CmsNavigationDto | null> {
   const query = `/api/navigations?filters[handle][$eq]=${encodeURIComponent(handle)}`;
-  const navs = await fetchStrapi<CmsNavigationDto[]>(query, { revalidate: 300 });
+  let navs = await fetchStrapi<CmsNavigationDto[]>(query, { revalidate: 300 });
+
+  // Handle fallback between 'header-nav' and 'header-main-nav' for seamless interoperability
+  if ((!navs || navs.length === 0) && (handle === 'header-nav' || handle === 'header-main-nav')) {
+    const alternateHandle = handle === 'header-nav' ? 'header-main-nav' : 'header-nav';
+    const altQuery = `/api/navigations?filters[handle][$eq]=${encodeURIComponent(alternateHandle)}`;
+    navs = await fetchStrapi<CmsNavigationDto[]>(altQuery, { revalidate: 300 });
+  }
+
   if (!navs || navs.length === 0) return null;
   return navs[0];
 }
@@ -106,8 +121,8 @@ export async function fetchCmsNavigation(handle: string): Promise<CmsNavigationD
  * Fetch global storefront settings including announcement, site branding, value props and default SEO.
  */
 export async function fetchCmsGlobalSettings(): Promise<CmsGlobalSettingsDto | null> {
-  const query = `/api/global-setting?populate[defaultSeo][populate]=*&populate[valuePropositions][populate]=*&populate[logo]=*`;
+  // In Strapi v5, populate=* safely populates all root components (defaultSeo, valuePropositions) and media (logo)
+  const query = `/api/global-setting?populate=*`;
   const result = await fetchStrapi<CmsGlobalSettingsDto>(query, { revalidate: 300 });
   return result;
 }
-

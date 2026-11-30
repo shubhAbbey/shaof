@@ -15,7 +15,7 @@ import {
   validateSoleOwnerConstraint,
   type MerchantRole,
   type MerchantMemberStatus,
-} from './index.js';
+} from './index';
 
 
 describe('@ecom/types: Marketplace Ownership & Tenant Isolation Matrix', () => {

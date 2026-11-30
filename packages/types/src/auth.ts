@@ -3,7 +3,7 @@ import type {
   MerchantRole,
   MerchantMemberStatus,
   MarketplacePermission,
-} from './marketplace.js';
+} from './marketplace';
 
 export type OtpType = 'login' | 'register' | 'profile' | 'checkout';
 

@@ -83,6 +83,7 @@ async function seed() {
           title: 'Explore by Category',
           subtitle: 'Handpicked styles curated for every occasion',
           layout: 'grid',
+          noHeading: true,
           items: [
             { title: 'Kurta Sets', categoryHandle: 'women-kurta-sets', link: '/category/women-kurta-sets' },
             { title: 'Sarees', categoryHandle: 'women-sarees', link: '/category/women-sarees' },

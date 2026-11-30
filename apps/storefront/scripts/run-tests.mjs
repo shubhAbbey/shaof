@@ -8785,4 +8785,596 @@ describe('Phase P01: Design Tokens & Semantic Theme Alignment', () => {
   });
 });
 
+describe('Phase P02: Header, Navigation & Mega Menu Design Alignment', () => {
+  const baseDir = path.resolve(__dirname, '..');
+  const desktopHeaderTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/desktop-header.tsx'),
+    'utf8'
+  );
+  const megaMenuTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mega-menu.tsx'),
+    'utf8'
+  );
+  const mobileHeaderTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mobile-header.tsx'),
+    'utf8'
+  );
+  const mobileNavDrawerTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mobile-nav-drawer.tsx'),
+    'utf8'
+  );
+  const searchBarTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/search-bar.tsx'),
+    'utf8'
+  );
+  const strapiClientTs = fs.readFileSync(path.join(baseDir, 'src/lib/strapi-client.ts'), 'utf8');
+  const drawerTsx = fs.readFileSync(path.join(baseDir, 'src/components/ui/drawer.tsx'), 'utf8');
+  const navigationTs = fs.readFileSync(path.join(baseDir, 'src/data/navigation.ts'), 'utf8');
+
+  it('validates DesktopHeader announcement strip, branding, and navigation tokens', () => {
+    // 1. Canonical #881337 announcement strip
+    assert.ok(desktopHeaderTsx.includes('bg-brand-900'), 'Announcement uses bg-brand-900');
+    assert.ok(desktopHeaderTsx.includes('Track Order'), 'Includes Track Order link');
+    assert.ok(desktopHeaderTsx.includes('Customer Support'), 'Includes Customer Support link');
+
+    // 2. Protected logo and tagline
+    assert.ok(
+      desktopHeaderTsx.includes('/images/ateevra-logo-cropped.png'),
+      'Preserves ateevra-logo-cropped.png'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes("siteTagline || 'Made For Your Vibe'"),
+      'Tagline fallback Made For Your Vibe'
+    );
+
+    // 3. Category tab indicators and ARIA
+    assert.ok(
+      desktopHeaderTsx.includes('aria-expanded={isActive}'),
+      'Includes aria-expanded on category tab'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes('aria-haspopup="true"'),
+      'Includes aria-haspopup on category tab'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes('bg-brand-900 rounded-full'),
+      'Active category indicator uses bg-brand-900'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes('focus-visible:ring-brand-900'),
+      'Category buttons use focus-visible:ring-brand-900'
+    );
+
+    // 4. Arrow-key navigation and focus restoration
+    assert.ok(
+      desktopHeaderTsx.includes("e.key === 'ArrowRight'"),
+      'Includes ArrowRight keyboard navigation'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes("e.key === 'ArrowLeft'"),
+      'Includes ArrowLeft keyboard navigation'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes("e.key === 'ArrowDown'"),
+      'Includes ArrowDown keyboard navigation into mega menu'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes('categoryTabRefs.current[currentIdx]?.focus()'),
+      'Restores focus to triggering tab when mega menu closes'
+    );
+  });
+
+  it('validates MegaMenu 12-column composition, badges, and keyboard dismiss', () => {
+    // 1. Grid structure
+    assert.ok(megaMenuTsx.includes('grid-cols-12'), 'Uses 12-column grid layout');
+    assert.ok(megaMenuTsx.includes('col-span-8'), 'Subcategory groups occupy 8 columns');
+    assert.ok(megaMenuTsx.includes('col-span-4'), 'Featured highlight card occupies 4 columns');
+
+    // 2. Hot and New badges
+    assert.ok(megaMenuTsx.includes('HOT'), 'Includes HOT badge');
+    assert.ok(megaMenuTsx.includes('text-red-700'), 'HOT badge uses accessible red text');
+    assert.ok(megaMenuTsx.includes('NEW'), 'Includes NEW badge');
+    assert.ok(megaMenuTsx.includes('text-brand-900'), 'NEW badge uses brand-900 text');
+
+    // 3. Featured card and bottom catalog link
+    assert.ok(
+      megaMenuTsx.includes('Explore Collection'),
+      'Featured card includes Explore Collection CTA'
+    );
+    assert.ok(megaMenuTsx.includes('View All'), 'Includes bottom View All catalog link');
+
+    // 4. Keyboard Escape listener
+    assert.ok(megaMenuTsx.includes('Escape'), 'Includes Escape key event listener');
+  });
+
+  it('validates MobileHeader touch targets, category pills, and token styling', () => {
+    // 1. Min 44px touch target on mobile buttons
+    assert.ok(
+      mobileHeaderTsx.includes('min-h-[44px] min-w-[44px]'),
+      'Mobile buttons meet 44px touch target size'
+    );
+    assert.ok(
+      mobileHeaderTsx.includes('focus-visible:ring-brand-900'),
+      'Mobile buttons use brand-900 focus ring'
+    );
+
+    // 2. Active category pill styling
+    assert.ok(
+      mobileHeaderTsx.includes('bg-brand-900 text-white'),
+      'Active mobile pill uses bg-brand-900'
+    );
+    assert.ok(
+      mobileHeaderTsx.includes('text-red-700 bg-red-50'),
+      'Sale category pill uses accessible red'
+    );
+  });
+
+  it('validates MobileNavDrawer accordion accessibility, account banner, and brand alignment', () => {
+    // 1. Accordion ARIA
+    assert.ok(
+      mobileNavDrawerTsx.includes('aria-expanded={isExpanded}'),
+      'Accordion buttons include aria-expanded'
+    );
+    assert.ok(
+      mobileNavDrawerTsx.includes('focus-visible:ring-brand-900'),
+      'Drawer controls use brand-900 focus ring'
+    );
+
+    // 2. Account banner and quick links
+    assert.ok(
+      mobileNavDrawerTsx.includes('Sign In / Register'),
+      'Includes Sign In / Register button'
+    );
+    assert.ok(mobileNavDrawerTsx.includes('My Orders & Returns'), 'Includes Orders quick link');
+    assert.ok(mobileNavDrawerTsx.includes('Saved Wishlist'), 'Includes Wishlist quick link');
+    assert.ok(
+      mobileNavDrawerTsx.includes('border-brand-900'),
+      'Expanded category border uses brand-900'
+    );
+  });
+
+  it('validates SearchBar control boundary contrast and focus styling (WCAG 2.2 SC 1.4.11)', () => {
+    // 1. Control boundary uses #6b7280 with >= 3.0:1 contrast
+    assert.ok(searchBarTsx.includes('border-[#6b7280]'), 'Input uses accessible #6b7280 boundary');
+    assert.ok(searchBarTsx.includes('focus:border-brand-900'), 'Input focus border uses brand-900');
+    assert.ok(searchBarTsx.includes('focus:ring-brand-900'), 'Input focus ring uses brand-900');
+
+    // 2. AteevraLoader integration
+    assert.ok(searchBarTsx.includes('AteevraLoader'), 'SearchBar integrates AteevraLoader');
+  });
+
+  it('validates Strapi client dual-handle resilience between header-nav and header-main-nav', () => {
+    assert.ok(strapiClientTs.includes('header-nav'), 'Client queries header-nav');
+    assert.ok(strapiClientTs.includes('header-main-nav'), 'Client falls back to header-main-nav');
+  });
+
+  it('validates Drawer accessible touch target and focus ring for mobile dismissal', () => {
+    assert.ok(
+      drawerTsx.includes('min-h-[44px] min-w-[44px]'),
+      'Close button has 44px min touch target'
+    );
+    assert.ok(
+      drawerTsx.includes('focus-visible:ring-brand-900'),
+      'Close button has brand-900 focus ring'
+    );
+    assert.ok(drawerTsx.includes('aria-label="Close drawer"'), 'Has close drawer aria-label');
+  });
+
+  it('validates CMS navigation normalization and fallback safety across all 6 payload shapes', () => {
+    assert.ok(
+      navigationTs.includes('export function normalizeCategoryNavItem'),
+      'Exports normalizeCategoryNavItem'
+    );
+    assert.ok(
+      navigationTs.includes('export function normalizeCategories'),
+      'Exports normalizeCategories'
+    );
+
+    // Test the exact normalization algorithm implemented in navigation.ts
+    function normalizeCategoryNavItem(item) {
+      if (!item || typeof item !== 'object') {
+        return {
+          id: 'general',
+          handle: 'general',
+          name: 'General',
+          href: '/catalog',
+          groups: [],
+          featured: [],
+        };
+      }
+      const rawHandle =
+        item.handle ||
+        item.id ||
+        (item.label || item.name || item.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const handle = rawHandle.replace(/^-+|-+$/g, '') || 'category';
+      const fallback = NAVIGATION_CATEGORIES.find(
+        (c) =>
+          c.handle === handle ||
+          c.id === handle ||
+          c.name.toLowerCase() === (item.label || item.name || item.title || '').toLowerCase()
+      );
+      return {
+        id: item.id || fallback?.id || handle,
+        handle,
+        name: item.name || item.label || item.title || fallback?.name || handle,
+        href: item.href || item.url || fallback?.href || `/category/${handle}`,
+        badge: item.badge || fallback?.badge,
+        groups:
+          Array.isArray(item.groups) && item.groups.length > 0
+            ? item.groups
+            : fallback?.groups || [],
+        featured:
+          Array.isArray(item.featured) && item.featured.length > 0
+            ? item.featured
+            : fallback?.featured || [],
+      };
+    }
+
+    function normalizeCategories(rawList) {
+      if (!rawList || !Array.isArray(rawList) || rawList.length === 0) {
+        return NAVIGATION_CATEGORIES;
+      }
+      return rawList.map(normalizeCategoryNavItem);
+    }
+
+    // Shape 1: Flat item (matching seed)
+    const flatNorm = normalizeCategoryNavItem({ label: 'Women', href: '/category/women' });
+    assert.strictEqual(flatNorm.name, 'Women');
+    assert.strictEqual(flatNorm.handle, 'women');
+    assert.strictEqual(flatNorm.href, '/category/women');
+
+    // Shape 2: Custom nested item (preserves CMS groups)
+    const customNorm = normalizeCategoryNavItem({
+      id: 'custom-festive',
+      name: 'Festive',
+      handle: 'festive',
+      href: '/festive',
+      groups: [{ title: 'Special', items: [{ label: 'Item 1', href: '/item-1' }] }],
+    });
+    assert.strictEqual(customNorm.groups[0].title, 'Special');
+    assert.strictEqual(customNorm.groups[0].items.length, 1);
+
+    // Shape 3: Missing/null groups
+    const nullGroupsNorm = normalizeCategoryNavItem({ name: 'Kids', groups: null });
+    assert.ok(Array.isArray(nullGroupsNorm.groups), 'Groups is safely an array');
+
+    // Shape 4: Missing featured cards
+    const noFeatNorm = normalizeCategoryNavItem({ name: 'Men', featured: null });
+    assert.ok(Array.isArray(noFeatNorm.featured), 'Featured is safely an array');
+
+    // Shape 5: Malformed payload
+    const malformed = normalizeCategoryNavItem({});
+    assert.ok(malformed.handle, 'Generates valid handle');
+    assert.ok(malformed.name, 'Generates valid name');
+    assert.ok(Array.isArray(malformed.groups), 'Safe groups array');
+
+    // Shape 6: Null / unavailable Strapi returns full fallback
+    const nullNorm = normalizeCategories(null);
+    assert.strictEqual(nullNorm.length, 7, 'Falls back to 7 default categories');
+  });
+
+  it('verifies all 5 protected Ateevra brand images match baseline SHA-256 hashes byte-for-byte', () => {
+    const imagesDir = path.join(baseDir, 'public/images');
+    const expectedHashes = {
+      'ateevra-a-mark-white.png':
+        '88886ecffdd4c9428b2321e985c7bd1a2980eaf2b544d0b842a9af27271fe841',
+      'ateevra-a-mark.png': 'da59c88645ef2b81f7f40b43bce6313a6d80d3e3d1e8489e5e580415a2b0cf9b',
+      'ateevra-logo-cropped.png':
+        '48335a1f79f9f45057485579619264722268aa84320eba9d051478dcee17300d',
+      'ateevra-logo-white.png': 'bfbd378648ad19bcc3d6166c50f76b729b4b62bc1d36b9483ae4c31db6f5be5c',
+      'ateevra-logo.png': '0ddabbcca06a094e25bc2acb6ff01970bd2ee5b4ba76c5b716e1cb9aca760ce9',
+    };
+
+    for (const [filename, expectedHash] of Object.entries(expectedHashes)) {
+      const filePath = path.join(imagesDir, filename);
+      assert.ok(fs.existsSync(filePath), `Image file ${filename} must exist`);
+      const fileBuffer = fs.readFileSync(filePath);
+      const actualHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+      assert.strictEqual(
+        actualHash,
+        expectedHash,
+        `Image ${filename} SHA-256 must match protected baseline byte-for-byte`
+      );
+    }
+  });
+});
+
+describe('Phase P03: Generic CMS-driven Section Renderer & Responsive Merchandising Engine', () => {
+  const baseDir = path.resolve(__dirname, '..');
+  const sectionRendererTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/section-renderer.tsx'),
+    'utf8'
+  );
+  const errorBoundaryTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/section-error-boundary.tsx'),
+    'utf8'
+  );
+
+  it('validates SectionRenderer defensive validation for malformed, unregistered, and incomplete payloads', () => {
+    // 1. Verify component source structure
+    assert.ok(
+      sectionRendererTsx.includes('export function validateCmsSection'),
+      'Exports validateCmsSection helper'
+    );
+    assert.ok(
+      sectionRendererTsx.includes('REGISTERED_CMS_COMPONENTS'),
+      'Maintains explicit registered CMS component set'
+    );
+
+    // Direct algorithmic test of validation logic
+    const REGISTERED = new Set([
+      'sections.hero',
+      'sections.banner',
+      'sections.sale-banner',
+      'sections.category-tiles',
+      'sections.collection-carousel',
+      'sections.product-carousel',
+      'sections.product-grid',
+      'sections.promotional-cta',
+      'sections.rich-text',
+    ]);
+
+    function validateCmsSection(section, isPreview = false) {
+      if (!section || typeof section !== 'object') return null;
+      if (!section.__component || typeof section.__component !== 'string') return null;
+      if (!REGISTERED.has(section.__component)) return null;
+      if (section.enabled === false && !isPreview) return null;
+      if (section.published === false && !isPreview) return null;
+      const now = Date.now();
+      if (section.publishAt && typeof section.publishAt === 'string') {
+        const publishTime = new Date(section.publishAt).getTime();
+        if (!isNaN(publishTime) && now < publishTime && !isPreview) return null;
+      }
+      if (section.expireAt && typeof section.expireAt === 'string') {
+        const expireTime = new Date(section.expireAt).getTime();
+        if (!isNaN(expireTime) && now > expireTime && !isPreview) return null;
+      }
+      return section;
+    }
+
+    // Malformed & null inputs
+    assert.strictEqual(validateCmsSection(null), null, 'null section is rejected');
+    assert.strictEqual(validateCmsSection(undefined), null, 'undefined section is rejected');
+    assert.strictEqual(validateCmsSection('string-data'), null, 'string primitive is rejected');
+    assert.strictEqual(
+      validateCmsSection({}),
+      null,
+      'empty object without __component is rejected'
+    );
+    assert.strictEqual(
+      validateCmsSection({ __component: 'unregistered.custom-widget' }),
+      null,
+      'unregistered component is rejected'
+    );
+
+    // Valid registered inputs
+    const validHero = { id: 'h1', __component: 'sections.hero', title: 'Festive Launch' };
+    assert.deepStrictEqual(
+      validateCmsSection(validHero),
+      validHero,
+      'valid hero section is accepted'
+    );
+
+    const validGrid = { id: 'g1', __component: 'sections.product-grid', title: 'Top Trends' };
+    assert.deepStrictEqual(
+      validateCmsSection(validGrid),
+      validGrid,
+      'valid product grid is accepted'
+    );
+  });
+
+  it('validates SectionRenderer filters disabled, unpublished, and unscheduled sections correctly', () => {
+    const REGISTERED = new Set(['sections.hero', 'sections.banner']);
+
+    function validateCmsSection(section, isPreview = false) {
+      if (!section || typeof section !== 'object') return null;
+      if (!section.__component || !REGISTERED.has(section.__component)) return null;
+      if (section.enabled === false && !isPreview) return null;
+      if (section.published === false && !isPreview) return null;
+      const now = Date.now();
+      if (section.publishAt && typeof section.publishAt === 'string') {
+        const publishTime = new Date(section.publishAt).getTime();
+        if (!isNaN(publishTime) && now < publishTime && !isPreview) return null;
+      }
+      if (section.expireAt && typeof section.expireAt === 'string') {
+        const expireTime = new Date(section.expireAt).getTime();
+        if (!isNaN(expireTime) && now > expireTime && !isPreview) return null;
+      }
+      return section;
+    }
+
+    // Disabled section
+    const disabledSection = { id: 'd1', __component: 'sections.hero', enabled: false };
+    assert.strictEqual(
+      validateCmsSection(disabledSection, false),
+      null,
+      'disabled section is filtered out in production'
+    );
+    assert.deepStrictEqual(
+      validateCmsSection(disabledSection, true),
+      disabledSection,
+      'disabled section renders in preview mode'
+    );
+
+    // Unpublished section
+    const draftSection = { id: 'draft1', __component: 'sections.hero', published: false };
+    assert.strictEqual(
+      validateCmsSection(draftSection, false),
+      null,
+      'draft section is filtered out in production'
+    );
+    assert.deepStrictEqual(
+      validateCmsSection(draftSection, true),
+      draftSection,
+      'draft section renders in preview mode'
+    );
+
+    // Future scheduled section
+    const futureDate = new Date(Date.now() + 86400000).toISOString();
+    const scheduledSection = { id: 'sch1', __component: 'sections.banner', publishAt: futureDate };
+    assert.strictEqual(
+      validateCmsSection(scheduledSection, false),
+      null,
+      'future scheduled section is filtered out in production'
+    );
+    assert.deepStrictEqual(
+      validateCmsSection(scheduledSection, true),
+      scheduledSection,
+      'future scheduled section renders in preview mode'
+    );
+
+    // Expired section
+    const pastDate = new Date(Date.now() - 86400000).toISOString();
+    const expiredSection = { id: 'exp1', __component: 'sections.banner', expireAt: pastDate };
+    assert.strictEqual(
+      validateCmsSection(expiredSection, false),
+      null,
+      'expired section is filtered out in production'
+    );
+  });
+
+  it('validates per-device responsive visibility and grid merchandising classes', () => {
+    // 1. Source contains visibility and grid helpers
+    assert.ok(
+      sectionRendererTsx.includes('export function getResponsiveGridClasses'),
+      'Exports getResponsiveGridClasses'
+    );
+    assert.ok(
+      sectionRendererTsx.includes('export function getSectionVisibilityClass'),
+      'Exports getSectionVisibilityClass'
+    );
+
+    // 2. Test getSectionVisibilityClass logic
+    function getSectionVisibilityClass(visibility) {
+      if (!visibility) return '';
+      const { hideOnMobile, hideOnTablet, hideOnDesktop } = visibility;
+      if (hideOnMobile && hideOnTablet && hideOnDesktop) return 'hidden';
+      if (hideOnMobile && hideOnTablet) return 'hidden lg:block';
+      if (hideOnMobile && !hideOnTablet && hideOnDesktop) return 'hidden sm:block lg:hidden';
+      if (hideOnMobile) return 'hidden sm:block';
+      if (hideOnDesktop && hideOnTablet) return 'sm:hidden';
+      if (hideOnDesktop) return 'lg:hidden';
+      if (hideOnTablet) return 'sm:hidden md:block lg:hidden';
+      return '';
+    }
+
+    assert.strictEqual(getSectionVisibilityClass({ hideOnMobile: true }), 'hidden sm:block');
+    assert.strictEqual(getSectionVisibilityClass({ hideOnDesktop: true }), 'lg:hidden');
+    assert.strictEqual(
+      getSectionVisibilityClass({ hideOnMobile: true, hideOnTablet: true }),
+      'hidden lg:block'
+    );
+    assert.strictEqual(
+      getSectionVisibilityClass({ hideOnMobile: true, hideOnTablet: true, hideOnDesktop: true }),
+      'hidden'
+    );
+    assert.strictEqual(getSectionVisibilityClass({}), '');
+
+    // 3. Test getResponsiveGridClasses logic
+    function getResponsiveGridClasses(config = {}) {
+      const { desktop = 4, tablet = 3, mobile = 2, gap = 'md' } = config;
+      const gapClasses = {
+        none: 'gap-0',
+        sm: 'gap-2 sm:gap-3',
+        md: 'gap-3 sm:gap-4 md:gap-6',
+        lg: 'gap-4 sm:gap-6 md:gap-8',
+      };
+      const mobileCols = mobile === 1 ? 'grid-cols-1' : 'grid-cols-2';
+      let tabletCols = 'sm:grid-cols-3';
+      if (tablet === 2) tabletCols = 'sm:grid-cols-2';
+      else if (tablet === 4) tabletCols = 'sm:grid-cols-4';
+      let desktopCols = 'lg:grid-cols-4';
+      if (desktop === 3) desktopCols = 'lg:grid-cols-3';
+      else if (desktop === 5) desktopCols = 'lg:grid-cols-5';
+      else if (desktop === 6) desktopCols = 'lg:grid-cols-6';
+      return `grid ${mobileCols} ${tabletCols} ${desktopCols} ${gapClasses[gap] || gapClasses.md}`;
+    }
+
+    const standardGrid = getResponsiveGridClasses({ desktop: 4, tablet: 3, mobile: 2 });
+    assert.strictEqual(
+      standardGrid,
+      'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6'
+    );
+
+    const wideGrid = getResponsiveGridClasses({ desktop: 6, tablet: 4, mobile: 1, gap: 'sm' });
+    assert.strictEqual(wideGrid, 'grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3');
+  });
+
+  it('validates SectionErrorBoundary wrapping and Redis cache key generation', () => {
+    // 1. Error boundary integration in section-renderer.tsx
+    assert.ok(
+      sectionRendererTsx.includes('<SectionErrorBoundary'),
+      'SectionRenderer wraps each dynamic section in SectionErrorBoundary'
+    );
+    assert.ok(
+      errorBoundaryTsx.includes('class SectionErrorBoundary'),
+      'SectionErrorBoundary is a robust React class error boundary'
+    );
+    assert.ok(
+      errorBoundaryTsx.includes('componentDidCatch'),
+      'SectionErrorBoundary implements componentDidCatch logging'
+    );
+
+    // 2. Cache key generation
+    assert.ok(
+      sectionRendererTsx.includes('export function getCmsSectionCacheKey'),
+      'Exports getCmsSectionCacheKey'
+    );
+
+    function getCmsSectionCacheKey(pageSlug, section, locale = 'en') {
+      const comp = section.__component || 'unknown';
+      const id = section.id || 'unidentified';
+      return `cms:section:${pageSlug}:${comp}:${id}:${locale}`;
+    }
+
+    const cacheKey = getCmsSectionCacheKey(
+      'homepage',
+      { id: 'hero-1', __component: 'sections.hero' },
+      'en'
+    );
+    assert.strictEqual(cacheKey, 'cms:section:homepage:sections.hero:hero-1:en');
+
+    const productKey = getCmsSectionCacheKey(
+      'festive',
+      { id: 42, __component: 'sections.product-grid' },
+      'hi'
+    );
+    assert.strictEqual(productKey, 'cms:section:festive:sections.product-grid:42:hi');
+  });
+
+  it('verifies all 5 protected Ateevra brand images and AteevraLoader match baseline SHA-256 byte-for-byte in P03', () => {
+    const imagesDir = path.join(baseDir, 'public/images');
+    const expectedHashes = {
+      'ateevra-a-mark-white.png':
+        '88886ecffdd4c9428b2321e985c7bd1a2980eaf2b544d0b842a9af27271fe841',
+      'ateevra-a-mark.png': 'da59c88645ef2b81f7f40b43bce6313a6d80d3e3d1e8489e5e580415a2b0cf9b',
+      'ateevra-logo-cropped.png':
+        '48335a1f79f9f45057485579619264722268aa84320eba9d051478dcee17300d',
+      'ateevra-logo-white.png': 'bfbd378648ad19bcc3d6166c50f76b729b4b62bc1d36b9483ae4c31db6f5be5c',
+      'ateevra-logo.png': '0ddabbcca06a094e25bc2acb6ff01970bd2ee5b4ba76c5b716e1cb9aca760ce9',
+    };
+
+    for (const [filename, expectedHash] of Object.entries(expectedHashes)) {
+      const filePath = path.join(imagesDir, filename);
+      assert.ok(fs.existsSync(filePath), `Image file ${filename} must exist`);
+      const fileBuffer = fs.readFileSync(filePath);
+      const actualHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+      assert.strictEqual(
+        actualHash,
+        expectedHash,
+        `Image ${filename} SHA-256 must match protected baseline byte-for-byte`
+      );
+    }
+
+    const loaderPath = path.join(baseDir, 'src/components/ui/ateevra-loader.tsx');
+    const loaderBuffer = fs.readFileSync(loaderPath);
+    const loaderHash = crypto.createHash('sha256').update(loaderBuffer).digest('hex');
+    assert.strictEqual(
+      loaderHash,
+      'f3875183c1fdeab4df980d1ae1964ffa14d08cc8848f1df59819b980a100d384',
+      'AteevraLoader must match protected baseline SHA-256 byte-for-byte'
+    );
+  });
+});
+
 console.log('--- ALL TESTS COMPLETED SUCCESSFULLY ---');

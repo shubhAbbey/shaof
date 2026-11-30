@@ -14,6 +14,22 @@
     "subtitle": {
       "type": "string"
     },
+    "showTitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "showSubtitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "hideTitle": {
+      "type": "boolean",
+      "default": false
+    },
+    "hideSubtitle": {
+      "type": "boolean",
+      "default": false
+    },
     "collectionHandle": {
       "type": "string",
       "required": true

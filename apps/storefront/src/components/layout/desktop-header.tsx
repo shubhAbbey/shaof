@@ -7,7 +7,7 @@ import { Container } from '../ui/container';
 import { Badge } from '../ui/badge';
 import { SearchBar } from './search-bar';
 import { MegaMenu } from './mega-menu';
-import { NAVIGATION_CATEGORIES } from '../../data/navigation';
+import { NAVIGATION_CATEGORIES, ALL_CATEGORY, normalizeCategories } from '../../data/navigation';
 import { useUi } from '../../providers/ui-provider';
 import { useAuth } from '../../context/auth-context';
 import { useCart } from '../../context/cart-context';
@@ -22,25 +22,32 @@ export interface DesktopHeaderProps {
   globalSettings?: CmsGlobalSettingsDto | null;
 }
 
-export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
-  navigation,
-  globalSettings,
-}) => {
+export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, globalSettings }) => {
   const { customer, isAuthenticated, openLogin } = useAuth();
   const { itemCount } = useCart();
   const { itemCount: wishlistCount } = useWishlist();
   const [activeCategoryIndex, setActiveCategoryIndex] = useState<number | null>(null);
+  const [selectedCategoryIndex, setSelectedCategoryIndex] = useState<number>(0);
 
   const [arrowOffset, setArrowOffset] = useState<number>(100);
   const navContainerRef = useRef<HTMLDivElement>(null);
 
   const categoryTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const categories = navigation && navigation.length > 0 ? navigation : (NAVIGATION_CATEGORIES as unknown as CmsCategoryNavItemDto[]);
-  const announcementText = globalSettings?.announcementText || 'Free Express Shipping across India on orders above ₹999 | Cash on Delivery Available';
+  const categories = React.useMemo(
+    () => [ALL_CATEGORY, ...normalizeCategories(navigation)],
+    [navigation]
+  );
+  const announcementText =
+    globalSettings?.announcementText &&
+    !globalSettings.announcementText.includes('₹999')
+      ? globalSettings.announcementText
+      : 'Welcome to ATEEVRA — Made For Your Vibe';
   const siteTagline = globalSettings?.siteTagline || 'Made For Your Vibe';
   const siteName = globalSettings?.siteName || 'Ateevra';
-  const logoUrl = globalSettings?.logo?.url ? getStrapiMediaUrl(globalSettings.logo.url) : '/images/ateevra-logo-cropped.png';
+  const logoUrl = globalSettings?.logo?.url
+    ? getStrapiMediaUrl(globalSettings.logo.url)
+    : '/images/ateevra-logo-cropped.png';
 
   const handleCategoryHover = (index: number) => {
     setActiveCategoryIndex(index);
@@ -53,6 +60,31 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
     }
   };
 
+  const handleCategoryKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const nextIdx = (idx + 1) % categories.length;
+      categoryTabRefs.current[nextIdx]?.focus();
+      handleCategoryHover(nextIdx);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prevIdx = (idx - 1 + categories.length) % categories.length;
+      categoryTabRefs.current[prevIdx]?.focus();
+      handleCategoryHover(prevIdx);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      handleCategoryHover(idx);
+      requestAnimationFrame(() => {
+        const firstLink = document.querySelector<HTMLAnchorElement>('#megamenu-panel a');
+        firstLink?.focus();
+      });
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setActiveCategoryIndex(null);
+      categoryTabRefs.current[idx]?.focus();
+    }
+  };
+
   const handleScrollNav = (direction: 'left' | 'right') => {
     if (navContainerRef.current) {
       const scrollAmount = direction === 'left' ? -200 : 200;
@@ -61,12 +93,12 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 hidden w-full bg-white shadow-xs md:block">
+    <header className="sticky top-0 z-40 hidden w-full bg-white shadow-xs lg:block">
       {/* 1. Announcement Strip */}
       <div className="bg-brand-900 text-white text-xs py-1.5 px-4">
         <Container size="xl" className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="bg-brand-600 text-white font-bold px-2 py-0.5 rounded text-[10px] tracking-wider uppercase">
+            <span className="bg-brand-800 text-white font-bold px-2 py-0.5 rounded text-[10px] tracking-wider uppercase">
               Limited Offer
             </span>
             <span>{announcementText}</span>
@@ -87,7 +119,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
       <div className="border-b border-gray-100 py-3.5">
         <Container size="xl" className="flex items-center justify-between gap-8">
           {/* Ateevra Primary Brand Logo (No device before text) */}
-          <Link href="/" className="flex flex-col items-start shrink-0 group focus:outline-none" aria-label="Ateevra - Made For Your Vibe">
+          <Link
+            href="/"
+            className="flex flex-col items-start shrink-0 group focus:outline-none"
+            aria-label="Ateevra - Made For Your Vibe"
+          >
             <div className="h-8 md:h-9 flex items-center">
               <img
                 src={logoUrl}
@@ -111,11 +147,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             {isAuthenticated && customer ? (
               <Link
                 href="/account"
-                className="flex flex-col items-center text-gray-700 hover:text-brand-600 transition-colors group"
+                className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
                 title={customer.firstName ? `Signed in as ${customer.firstName}` : 'My Account'}
               >
-                <User className="h-5 w-5 text-brand-600 group-hover:scale-105 transition-transform" />
-                <span className="text-[11px] font-medium mt-0.5 text-brand-600 truncate max-w-[64px]">
+                <User className="h-5 w-5 text-brand-900 group-hover:scale-105 transition-transform" />
+                <span className="text-[11px] font-medium mt-0.5 text-brand-900 truncate max-w-[64px]">
                   {customer.firstName || 'Account'}
                 </span>
               </Link>
@@ -123,7 +159,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => openLogin('/account')}
-                className="flex flex-col items-center text-gray-700 hover:text-brand-600 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded p-0.5"
+                className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
                 aria-label="Sign In or Register"
               >
                 <User className="h-5 w-5 group-hover:scale-105 transition-transform" />
@@ -134,12 +170,12 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             {/* Wishlist */}
             <Link
               href="/wishlist"
-              className="flex flex-col items-center text-gray-700 hover:text-brand-600 transition-colors group relative"
+              className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
             >
               <div className="relative">
                 <Heart className="h-5 w-5 group-hover:scale-105 transition-transform" />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 h-4 w-4 rounded-full bg-brand-600 text-[10px] font-bold text-white flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2 h-4 w-4 rounded-full bg-brand-900 text-[10px] font-bold text-white flex items-center justify-center">
                     {wishlistCount}
                   </span>
                 )}
@@ -147,12 +183,11 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
               <span className="text-[11px] font-medium mt-0.5">Wishlist</span>
             </Link>
 
-
             {/* Cart / Bag Button */}
             <Link
               href="/cart"
               aria-label="View Shopping Bag"
-              className="flex flex-col items-center text-gray-700 hover:text-brand-600 transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded p-0.5"
+              className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
             >
               <div className="relative">
                 <ShoppingBag className="h-5 w-5 group-hover:scale-105 transition-transform" />
@@ -188,37 +223,36 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
             className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto py-1 scroll-smooth"
           >
             {categories.map((cat, idx) => {
-              const isActive = activeCategoryIndex === idx;
+              const isActive =
+                (activeCategoryIndex !== null ? activeCategoryIndex : selectedCategoryIndex) === idx;
               return (
                 <button
                   key={cat.id || cat.handle || (cat as any).label || idx}
+                  id={`nav-tab-${cat.handle}`}
                   ref={(el) => {
                     categoryTabRefs.current[idx] = el;
                   }}
                   type="button"
-                  onMouseEnter={() => handleCategoryHover(idx)}
-                  onClick={() => handleCategoryHover(idx)}
+                  aria-haspopup="true"
                   aria-expanded={isActive}
+                  aria-controls={`megamenu-${cat.handle}`}
+                  onMouseEnter={() => handleCategoryHover(idx)}
+                  onFocus={() => handleCategoryHover(idx)}
+                  onClick={() => {
+                    setSelectedCategoryIndex(idx);
+                    handleCategoryHover(idx);
+                  }}
+                  onKeyDown={(e) => handleCategoryKeyDown(e, idx)}
                   className={cn(
-                    'group relative inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-md',
-                    isActive ? 'text-brand-600' : 'text-gray-700 hover:text-gray-950',
-                    cat.handle === 'sale' && 'text-red-600 hover:text-red-700 font-bold'
+                    'group relative inline-flex items-center whitespace-nowrap px-4 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 bg-transparent',
+                    isActive ? 'text-brand-900 font-semibold' : 'text-gray-700 hover:text-brand-900 font-medium'
                   )}
                 >
                   <span>{cat.name || (cat as any).label || (cat as any).title}</span>
-                  {cat.badge && (
-                    <Badge
-                      variant={cat.handle === 'sale' ? 'danger' : 'brand'}
-                      size="sm"
-                      className="text-[9px] px-1.5 py-0"
-                    >
-                      {cat.badge}
-                    </Badge>
-                  )}
-                  {/* Active bottom border indicator */}
+                  {/* Active bottom border indicator - normally underlined */}
                   {isActive && (
                     <span
-                      className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-600 rounded-full"
+                      className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-900 rounded-full"
                       aria-hidden="true"
                     />
                   )}
@@ -243,7 +277,13 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({
           <MegaMenu
             category={categories[activeCategoryIndex]}
             isOpen={activeCategoryIndex !== null}
-            onClose={() => setActiveCategoryIndex(null)}
+            onClose={(restoreFocus = true) => {
+              const currentIdx = activeCategoryIndex;
+              setActiveCategoryIndex(null);
+              if (restoreFocus && currentIdx !== null) {
+                categoryTabRefs.current[currentIdx]?.focus();
+              }
+            }}
             arrowOffset={arrowOffset}
           />
         )}

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { UiProvider } from '../providers/ui-provider';
 import { ToastProvider } from '../components/ui/toast';
@@ -15,6 +15,11 @@ import { WishlistProvider } from '../context/wishlist-context';
 import { AddressProvider } from '../context/address-context';
 
 export const metadata: Metadata = constructMetadata();
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export default async function RootLayout({
   children,

@@ -15,6 +15,43 @@ export interface ElementsCategoryItem extends Struct.ComponentSchema {
   };
 }
 
+export interface ElementsHeroCard extends Struct.ComponentSchema {
+  collectionName: 'components_elements_hero_cards';
+  info: {
+    description: 'Flanking campaign highlight card for desktop 3-column hero';
+    displayName: 'Hero Card';
+    icon: 'newspaper';
+  };
+  attributes: {
+    badgeText: Schema.Attribute.String;
+    ctaLink: Schema.Attribute.String;
+    ctaText: Schema.Attribute.String;
+    media: Schema.Attribute.Media<'images'>;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface ElementsHeroSlide extends Struct.ComponentSchema {
+  collectionName: 'components_elements_hero_slides';
+  info: {
+    description: 'Individual campaign slide within the central hero carousel';
+    displayName: 'Hero Slide';
+    icon: 'images';
+  };
+  attributes: {
+    badgeText: Schema.Attribute.String;
+    ctaLink: Schema.Attribute.String;
+    ctaText: Schema.Attribute.String;
+    media: Schema.Attribute.Media<'images'>;
+    mobileMedia: Schema.Attribute.Media<'images'>;
+    subtitle: Schema.Attribute.Text;
+    textAlignment: Schema.Attribute.Enumeration<['left', 'center', 'right']> &
+      Schema.Attribute.DefaultTo<'left'>;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface ElementsValueProp extends Struct.ComponentSchema {
   collectionName: 'components_elements_value_props';
   info: {
@@ -40,10 +77,34 @@ export interface SectionsBanner extends Struct.ComponentSchema {
     badgeText: Schema.Attribute.String;
     ctaLabel: Schema.Attribute.String;
     ctaLink: Schema.Attribute.String;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     media: Schema.Attribute.Media<'images'>;
     mobileMedia: Schema.Attribute.Media<'images'>;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface SectionsBenefitStrip extends Struct.ComponentSchema {
+  collectionName: 'components_sections_benefit_strips';
+  info: {
+    description: 'Policy-backed trust, assurance, and benefit highlight strip';
+    displayName: 'Benefit Strip';
+    icon: 'shield';
+  };
+  attributes: {
+    backgroundColor: Schema.Attribute.String;
+    hideOnMobile: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    items: Schema.Attribute.Component<'elements.value-prop', true>;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String;
   };
 }
 
@@ -56,10 +117,14 @@ export interface SectionsCategoryTiles extends Struct.ComponentSchema {
   };
   attributes: {
     desktopVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<6>;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     items: Schema.Attribute.Component<'elements.category-item', true>;
-    layout: Schema.Attribute.Enumeration<['grid', 'carousel', 'tiles']> &
-      Schema.Attribute.DefaultTo<'grid'>;
-    mobileVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<2>;
+    layout: Schema.Attribute.Enumeration<['grid', 'carousel', 'tiles', 'circular_rail']> &
+      Schema.Attribute.DefaultTo<'circular_rail'>;
+    mobileVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<3>;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     sliderEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
@@ -76,8 +141,12 @@ export interface SectionsCollectionCarousel extends Struct.ComponentSchema {
   attributes: {
     collectionHandle: Schema.Attribute.String & Schema.Attribute.Required;
     desktopVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<5>;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<8>;
     mobileVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<2>;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     sliderEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String & Schema.Attribute.Required;
@@ -88,7 +157,7 @@ export interface SectionsCollectionCarousel extends Struct.ComponentSchema {
 export interface SectionsHero extends Struct.ComponentSchema {
   collectionName: 'components_sections_heroes';
   info: {
-    description: 'Hero section with responsive media and CTA';
+    description: 'Main hero banner with support for single banner or 3-column campaign layout';
     displayName: 'Hero Section';
     icon: 'picture';
   };
@@ -96,9 +165,39 @@ export interface SectionsHero extends Struct.ComponentSchema {
     badgeText: Schema.Attribute.String;
     ctaLink: Schema.Attribute.String;
     ctaText: Schema.Attribute.String;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    layoutVariant: Schema.Attribute.Enumeration<['single_banner', 'three_column']> &
+      Schema.Attribute.DefaultTo<'single_banner'>;
+    leftCards: Schema.Attribute.Component<'elements.hero-card', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 3;
+          min: 0;
+        },
+        number
+      >;
     media: Schema.Attribute.Media<'images' | 'videos'>;
     mobileMedia: Schema.Attribute.Media<'images' | 'videos'>;
-    subtitle: Schema.Attribute.String;
+    rightCards: Schema.Attribute.Component<'elements.hero-card', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 3;
+          min: 0;
+        },
+        number
+      >;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    slides: Schema.Attribute.Component<'elements.hero-slide', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 5;
+          min: 0;
+        },
+        number
+      >;
+    subtitle: Schema.Attribute.Text;
     textAlignment: Schema.Attribute.Enumeration<['left', 'center', 'right']> &
       Schema.Attribute.DefaultTo<'center'>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
@@ -116,9 +215,13 @@ export interface SectionsProductCarousel extends Struct.ComponentSchema {
     categoryHandle: Schema.Attribute.String;
     collectionHandle: Schema.Attribute.String;
     desktopVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<5>;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<8>;
     mobileVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<2>;
     productHandles: Schema.Attribute.JSON;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     sliderEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String & Schema.Attribute.Required;
@@ -138,9 +241,13 @@ export interface SectionsProductGrid extends Struct.ComponentSchema {
     collectionHandle: Schema.Attribute.String;
     columns: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<4>;
     desktopVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<4>;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<12>;
     mobileVisibleItems: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<2>;
     productHandles: Schema.Attribute.JSON;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     sliderEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String & Schema.Attribute.Required;
@@ -160,9 +267,13 @@ export interface SectionsPromotionalCta extends Struct.ComponentSchema {
     ctaLink: Schema.Attribute.String & Schema.Attribute.Required;
     ctaText: Schema.Attribute.String & Schema.Attribute.Required;
     description: Schema.Attribute.Text;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     image: Schema.Attribute.Media<'images'>;
     layout: Schema.Attribute.Enumeration<['split', 'centered', 'card']> &
       Schema.Attribute.DefaultTo<'split'>;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }
@@ -193,6 +304,10 @@ export interface SectionsSaleBanner extends Struct.ComponentSchema {
     ctaText: Schema.Attribute.String;
     disclaimerText: Schema.Attribute.String;
     discountHighlight: Schema.Attribute.String;
+    hideSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    hideTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     timerEndDate: Schema.Attribute.DateTime;
     title: Schema.Attribute.String & Schema.Attribute.Required;
   };
@@ -219,8 +334,11 @@ declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
       'elements.category-item': ElementsCategoryItem;
+      'elements.hero-card': ElementsHeroCard;
+      'elements.hero-slide': ElementsHeroSlide;
       'elements.value-prop': ElementsValueProp;
       'sections.banner': SectionsBanner;
+      'sections.benefit-strip': SectionsBenefitStrip;
       'sections.category-tiles': SectionsCategoryTiles;
       'sections.collection-carousel': SectionsCollectionCarousel;
       'sections.hero': SectionsHero;

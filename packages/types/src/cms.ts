@@ -43,11 +43,38 @@ export type CmsSectionComponentType =
   | 'sections.collection-carousel'
   | 'sections.product-carousel'
   | 'sections.product-grid'
-  | 'sections.promotional-cta';
+  | 'sections.promotional-cta'
+  | 'sections.benefit-strip';
 
 export interface CmsBaseSection {
   id: number | string;
   __component: CmsSectionComponentType;
+  showTitle?: boolean;
+  showSubtitle?: boolean;
+  hideTitle?: boolean;
+  hideSubtitle?: boolean;
+}
+
+export interface CmsHeroSlide {
+  id?: number | string;
+  title: string;
+  subtitle?: string;
+  badgeText?: string;
+  ctaText?: string;
+  ctaLink?: string;
+  media?: CmsMediaDto;
+  mobileMedia?: CmsMediaDto;
+  textAlignment?: 'left' | 'center' | 'right';
+}
+
+export interface CmsHeroCard {
+  id?: number | string;
+  title: string;
+  subtitle?: string;
+  badgeText?: string;
+  ctaText?: string;
+  ctaLink?: string;
+  media?: CmsMediaDto;
 }
 
 export interface CmsHeroSection extends CmsBaseSection {
@@ -60,6 +87,10 @@ export interface CmsHeroSection extends CmsBaseSection {
   ctaText?: string;
   ctaLink?: string;
   textAlignment?: 'left' | 'center' | 'right';
+  layoutVariant?: 'single_banner' | 'three_column';
+  slides?: CmsHeroSlide[];
+  leftCards?: CmsHeroCard[];
+  rightCards?: CmsHeroCard[];
 }
 
 export interface CmsBannerSection extends CmsBaseSection {
@@ -102,11 +133,28 @@ export interface CmsCategoryTilesSection extends CmsBaseSection {
   __component: 'sections.category-tiles';
   title?: string;
   subtitle?: string;
-  layout?: 'grid' | 'carousel' | 'tiles';
+  layout?: 'grid' | 'carousel' | 'tiles' | 'circular_rail';
   items?: CmsCategoryItemDto[];
   desktopVisibleItems?: number;
   mobileVisibleItems?: number;
   sliderEnabled?: boolean;
+}
+
+export interface CmsValuePropItem {
+  id?: number | string;
+  title: string;
+  subtitle: string;
+  icon?: string;
+  policyLink?: string;
+}
+
+export interface CmsBenefitStripSection extends CmsBaseSection {
+  __component: 'sections.benefit-strip';
+  title?: string;
+  subtitle?: string;
+  items?: CmsValuePropItem[];
+  hideOnMobile?: boolean;
+  backgroundColor?: string;
 }
 
 export interface CmsCollectionCarouselSection extends CmsBaseSection {
@@ -142,6 +190,7 @@ export interface CmsProductGridSection extends CmsBaseSection {
   collectionHandle?: string;
   categoryHandle?: string;
   productHandles?: string[];
+  filterTabs?: string[];
   columns?: number;
   limit?: number;
   desktopVisibleItems?: number;
@@ -170,7 +219,8 @@ export type CmsSection =
   | CmsCollectionCarouselSection
   | CmsProductCarouselSection
   | CmsProductGridSection
-  | CmsPromotionalCtaSection;
+  | CmsPromotionalCtaSection
+  | CmsBenefitStripSection;
 
 // ==========================================
 // 3. CMS Page DTO

@@ -13,10 +13,26 @@
     "subtitle": {
       "type": "string"
     },
+    "showTitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "showSubtitle": {
+      "type": "boolean",
+      "default": true
+    },
+    "hideTitle": {
+      "type": "boolean",
+      "default": false
+    },
+    "hideSubtitle": {
+      "type": "boolean",
+      "default": false
+    },
     "layout": {
       "type": "enumeration",
-      "enum": ["grid", "carousel", "tiles"],
-      "default": "grid"
+      "enum": ["grid", "carousel", "tiles", "circular_rail"],
+      "default": "circular_rail"
     },
     "items": {
       "type": "component",
@@ -29,7 +45,7 @@
     },
     "mobileVisibleItems": {
       "type": "integer",
-      "default": 2
+      "default": 3
     },
     "sliderEnabled": {
       "type": "boolean",

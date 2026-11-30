@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { ProductDetail, StorefrontProduct } from '../../lib/commerce';
 import { usePdpLogic } from './use-pdp-logic';
 import { PdpImageGallery } from './pdp-image-gallery';
@@ -31,7 +32,8 @@ import {
   MapPin,
   Loader2,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  ArrowRight
 } from 'lucide-react';
 
 export interface PdpViewProps {
@@ -40,8 +42,40 @@ export interface PdpViewProps {
 }
 
 export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] }) => {
+  const router = useRouter();
   const pdp = usePdpLogic({ product });
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  // Sentinel to detect when user scrolled past product details/description into related products/footer
+  const [isDockedAtEnd, setIsDockedAtEnd] = useState(false);
+  const detailsEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleScrollOrResize = () => {
+      if (!detailsEndRef.current) return;
+      const rect = detailsEndRef.current.getBoundingClientRect();
+      // If the details end sentinel is scrolled to or above the viewport bottom (accounting for strip height):
+      const pastEnd = rect.top <= window.innerHeight;
+      setIsDockedAtEnd(pastEnd);
+    };
+
+    window.addEventListener('scroll', handleScrollOrResize, { passive: true });
+    window.addEventListener('resize', handleScrollOrResize, { passive: true });
+    handleScrollOrResize();
+
+    return () => {
+      window.removeEventListener('scroll', handleScrollOrResize);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, []);
+
+  const handleAddToCartClick = async () => {
+    if (pdp.isAddedToCart) {
+      router.push('/cart');
+      return;
+    }
+    await pdp.handleAddToCart();
+  };
 
   const handleShare = async () => {
     const canonicalUrl =
@@ -145,8 +179,8 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
       {/* 2. Main Product Grid Section */}
       <Container size="xl" className="pt-6 sm:pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left Column: Image Gallery (7 cols on desktop) */}
-          <div className="lg:col-span-7">
+          {/* Left Column: Image Gallery (6 cols on desktop, max-w-xl to keep proportions elegant) */}
+          <div className="lg:col-span-6 w-full max-w-xl mx-auto lg:max-w-none">
             {(() => {
               const colorOpt = product.options?.find(
                 (opt) => opt.title.toLowerCase().includes('color') || opt.title.toLowerCase().includes('shade')
@@ -172,8 +206,8 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
             })()}
           </div>
 
-          {/* Right Column: Buy Box & Product Info (5 cols on desktop) */}
-          <div className="lg:col-span-5 flex flex-col gap-5">
+          {/* Right Column: Buy Box & Product Info (6 cols on desktop) */}
+          <div className="lg:col-span-6 flex flex-col gap-5 pb-20 md:pb-0">
             {/* Brand & Stock Status */}
             <div className="flex items-center justify-between">
               {product.brand ? (
@@ -234,32 +268,31 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
               doesOptionValueExist={pdp.doesOptionValueExist}
             />
 
-            {/* Primary Action Button Cluster */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-3">
+            {/* Primary Action Button Cluster (Desktop view only; Mobile uses dedicated bottom strip) */}
+            <div className="hidden md:flex items-center gap-3 pt-3">
               <Button
                 variant="primary"
                 size="lg"
-                onClick={pdp.handleAddToCart}
+                onClick={handleAddToCartClick}
                 disabled={!pdp.isAvailable || pdp.isAddingToCart}
-                className="flex-1 font-bold text-base shadow-md hover:shadow-lg"
+                className="flex-1 font-bold text-base shadow-md hover:shadow-lg rounded-lg"
               >
                 {pdp.isAddingToCart ? (
-                  <AteevraLoader size="xs" variant="white" className="mr-2 shrink-0" />
+                  <>
+                    <AteevraLoader size="xs" variant="white" className="mr-2 shrink-0" />
+                    <span>Adding to Cart...</span>
+                  </>
+                ) : pdp.isAddedToCart ? (
+                  <>
+                    <ArrowRight className="h-5 w-5 mr-2" />
+                    <span>Go To Cart</span>
+                  </>
                 ) : (
-                  <ShoppingBag className="h-5 w-5 mr-2" />
+                  <>
+                    <ShoppingBag className="h-5 w-5 mr-2" />
+                    <span>Add To Cart</span>
+                  </>
                 )}
-                {pdp.isAddingToCart ? 'Adding to Bag...' : 'Add to Bag'}
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={pdp.handleBuyNow}
-                disabled={!pdp.isAvailable || pdp.isBuyingNow}
-                className="flex-1 font-bold text-base bg-gray-950 text-white hover:bg-gray-800 shadow-md"
-              >
-                <Zap className="h-5 w-5 mr-2 text-amber-400" />
-                Buy Now
               </Button>
 
               <button
@@ -268,7 +301,7 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
                 disabled={pdp.isWishlisting}
                 aria-label="Add to wishlist"
                 className={cn(
-                  'flex h-12 w-12 items-center justify-center rounded-xl border transition-all shrink-0',
+                  'flex h-12 w-12 items-center justify-center rounded-lg border transition-all shrink-0',
                   pdp.isWishlisting && 'opacity-60 cursor-not-allowed',
                   pdp.isWishlisted
                     ? 'border-brand-600 bg-brand-50 text-brand-600 ring-2 ring-brand-500/20'
@@ -288,7 +321,7 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
                 data-testid="pdp-share-btn"
                 aria-label="Share this product"
                 className={cn(
-                  'flex h-12 w-12 items-center justify-center rounded-xl border transition-all shrink-0',
+                  'flex h-12 w-12 items-center justify-center rounded-lg border transition-all shrink-0',
                   shareFeedback
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-600 ring-2 ring-emerald-500/20'
                     : 'border-gray-200 bg-white text-gray-600 hover:border-brand-300 hover:text-brand-600 hover:bg-gray-50'
@@ -315,7 +348,7 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
             )}
 
             {/* Pincode & Delivery Checker */}
-            <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-4 space-y-2 mt-2">
+            <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-4 space-y-2 mt-2">
               <div className="flex items-center gap-2 text-xs font-bold text-gray-800 uppercase tracking-wider">
                 <MapPin className="h-4 w-4 text-brand-600" />
                 <span>Delivery & Services</span>
@@ -373,6 +406,72 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
 
             {/* Details & Specs Tabs */}
             <PdpDetailsTabs product={product} />
+
+            {/* End of product details / Sentinel where strip docks when scrolling past description */}
+            <div ref={detailsEndRef} id="pdp-details-end-sentinel" className="w-full">
+              {/* When user scrolled to the end of description / details, strip docks right here on mobile */}
+              {isDockedAtEnd && (
+                <div className="md:hidden w-full pt-4 pb-2 border-t border-gray-100">
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleShare}
+                      data-testid="pdp-share-docked-btn"
+                      aria-label="Share this product"
+                      className="flex h-12 w-12 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-xs hover:bg-gray-50 active:scale-95 transition-all shrink-0"
+                    >
+                      <Share2 className="h-5 w-5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={pdp.handleToggleWishlist}
+                      disabled={pdp.isWishlisting}
+                      data-testid="pdp-wishlist-docked-btn"
+                      aria-label="Add to wishlist"
+                      className={cn(
+                        'flex h-12 w-12 items-center justify-center rounded-lg border transition-all shrink-0 active:scale-95',
+                        pdp.isWishlisting && 'opacity-60 cursor-not-allowed',
+                        pdp.isWishlisted
+                          ? 'border-brand-600 bg-brand-50 text-brand-600 ring-2 ring-brand-500/20'
+                          : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 shadow-xs'
+                      )}
+                    >
+                      {pdp.isWishlisting ? (
+                        <AteevraLoader size="xs" variant="customer" className="shrink-0" />
+                      ) : (
+                        <Heart className={cn('h-5 w-5', pdp.isWishlisted && 'fill-brand-600 text-brand-600')} />
+                      )}
+                    </button>
+
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      onClick={handleAddToCartClick}
+                      disabled={!pdp.isAvailable || pdp.isAddingToCart}
+                      className="flex-1 h-12 font-bold text-sm shadow-md rounded-lg"
+                    >
+                      {pdp.isAddingToCart ? (
+                        <>
+                          <AteevraLoader size="xs" variant="white" className="mr-2 shrink-0" />
+                          <span>Adding...</span>
+                        </>
+                      ) : pdp.isAddedToCart ? (
+                        <>
+                          <ArrowRight className="h-4 w-4 mr-1.5" />
+                          <span>Go To Cart</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="h-4 w-4 mr-1.5" />
+                          <span>Add To Cart</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -399,7 +498,7 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
             </div>
 
             <HorizontalItemScroller
-              desktopVisibleItems={4}
+              desktopVisibleItems={5}
               mobileVisibleItems={2}
             >
               {relatedProducts.map((relProduct) => (
@@ -411,6 +510,72 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
           </section>
         )}
       </Container>
+
+      {/* Mobile Floating Sticky Bottom Strip (active while viewing product details) */}
+      {!isDockedAtEnd && (
+        <div
+          data-testid="pdp-mobile-sticky-strip"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 px-3.5 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+        >
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleShare}
+              data-testid="pdp-share-mobile-btn"
+              aria-label="Share this product"
+              className="flex h-12 w-12 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-xs hover:bg-gray-50 active:scale-95 transition-all shrink-0"
+            >
+              <Share2 className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={pdp.handleToggleWishlist}
+              disabled={pdp.isWishlisting}
+              data-testid="pdp-wishlist-mobile-btn"
+              aria-label="Add to wishlist"
+              className={cn(
+                'flex h-12 w-12 items-center justify-center rounded-lg border transition-all shrink-0 active:scale-95',
+                pdp.isWishlisting && 'opacity-60 cursor-not-allowed',
+                pdp.isWishlisted
+                  ? 'border-brand-600 bg-brand-50 text-brand-600 ring-2 ring-brand-500/20'
+                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 shadow-xs'
+              )}
+            >
+              {pdp.isWishlisting ? (
+                <AteevraLoader size="xs" variant="customer" className="shrink-0" />
+              ) : (
+                <Heart className={cn('h-5 w-5', pdp.isWishlisted && 'fill-brand-600 text-brand-600')} />
+              )}
+            </button>
+
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={handleAddToCartClick}
+              disabled={!pdp.isAvailable || pdp.isAddingToCart}
+              className="flex-1 h-12 font-bold text-sm shadow-md rounded-lg"
+            >
+              {pdp.isAddingToCart ? (
+                <>
+                  <AteevraLoader size="xs" variant="white" className="mr-2 shrink-0" />
+                  <span>Adding...</span>
+                </>
+              ) : pdp.isAddedToCart ? (
+                <>
+                  <ArrowRight className="h-4 w-4 mr-1.5" />
+                  <span>Go To Cart</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="h-4 w-4 mr-1.5" />
+                  <span>Add To Cart</span>
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

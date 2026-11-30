@@ -1,5 +1,50 @@
 import type { NavCategory } from '../types/navigation';
 
+export const ALL_CATEGORY: NavCategory = {
+  id: 'all',
+  handle: 'all',
+  name: 'All',
+  href: '/products',
+  groups: [
+    {
+      title: 'Shop All Categories',
+      items: [
+        { label: 'Women', href: '/category/women' },
+        { label: 'Men', href: '/category/men' },
+        { label: 'Curve + Plus', href: '/category/curve-plus' },
+        { label: 'Kids', href: '/category/kids' },
+        { label: 'Home & Living', href: '/category/home-living' },
+        { label: 'Beauty', href: '/category/beauty' },
+      ],
+    },
+    {
+      title: 'Featured Curations',
+      items: [
+        { label: 'New Arrivals', href: '/collections/summer-meadow' },
+        { label: 'Festive & Occasion', href: '/collections/festive-glam' },
+        { label: 'Linen & Cottons', href: '/collections/men-linen' },
+        { label: 'Body Confident Fits', href: '/collections/curve-curated' },
+      ],
+    },
+    {
+      title: 'Deals & Clearance',
+      items: [
+        { label: 'Under ₹499 Store', href: '/sale?price=under-499', isHot: true },
+        { label: 'Under ₹999 Store', href: '/sale?price=under-999', isHot: true },
+        { label: 'Flat 50% Off Deals', href: '/sale?discount=50', isHot: true },
+        { label: 'Flat 70% Off Clearance', href: '/sale?discount=70', isHot: true },
+      ],
+    },
+  ],
+  featured: [
+    {
+      title: 'Explore All Collections & Styles',
+      subtitle: 'Browse through our complete collection of curated outfits and essentials.',
+      href: '/products',
+    },
+  ],
+};
+
 export const NAVIGATION_CATEGORIES: NavCategory[] = [
   {
     id: 'women',
@@ -290,3 +335,58 @@ export const NAVIGATION_CATEGORIES: NavCategory[] = [
     ],
   },
 ];
+
+/**
+ * Normalizes any navigation item (flat seed item, custom CMS JSON, or partial payload)
+ * into a robust NavCategory with guaranteed structure and fallback safety.
+ */
+export function normalizeCategoryNavItem(item: any): NavCategory {
+  if (!item || typeof item !== 'object') {
+    return {
+      id: 'general',
+      handle: 'general',
+      name: 'General',
+      href: '/catalog',
+      groups: [],
+      featured: [],
+    };
+  }
+
+  const rawHandle =
+    item.handle ||
+    item.id ||
+    (item.label || item.name || item.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const handle = rawHandle.replace(/^-+|-+$/g, '') || 'category';
+
+  const fallback = NAVIGATION_CATEGORIES.find(
+    (c) =>
+      c.handle === handle ||
+      c.id === handle ||
+      c.name.toLowerCase() === (item.label || item.name || item.title || '').toLowerCase()
+  );
+
+  return {
+    id: item.id || fallback?.id || handle,
+    handle,
+    name: item.name || item.label || item.title || fallback?.name || handle,
+    href: item.href || item.url || fallback?.href || `/category/${handle}`,
+    badge: item.badge || fallback?.badge,
+    groups:
+      Array.isArray(item.groups) && item.groups.length > 0 ? item.groups : fallback?.groups || [],
+    featured:
+      Array.isArray(item.featured) && item.featured.length > 0
+        ? item.featured
+        : fallback?.featured || [],
+  };
+}
+
+/**
+ * Normalizes a list of category navigation items.
+ * If rawList is empty, null, or undefined, returns the full NAVIGATION_CATEGORIES fallback.
+ */
+export function normalizeCategories(rawList?: any[] | null): NavCategory[] {
+  if (!rawList || !Array.isArray(rawList) || rawList.length === 0) {
+    return NAVIGATION_CATEGORIES;
+  }
+  return rawList.map(normalizeCategoryNavItem);
+}

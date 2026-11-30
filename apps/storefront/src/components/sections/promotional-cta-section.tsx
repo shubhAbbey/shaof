@@ -30,11 +30,13 @@ export const PromotionalCtaSection: React.FC<PromotionalCtaSectionProps> = ({ se
                 </Badge>
               )}
 
-              <Heading level={2} size="xl" className="text-2xl sm:text-4xl font-black text-white">
-                {section.title}
-              </Heading>
+              {section.showTitle !== false && !section.hideTitle && (
+                <Heading level={2} size="xl" className="text-2xl sm:text-4xl font-black text-white">
+                  {section.title}
+                </Heading>
+              )}
 
-              {section.description && (
+              {section.showSubtitle === true && !section.hideSubtitle && section.description && (
                 <Text className="text-sm sm:text-base text-gray-200 max-w-xl">
                   {section.description}
                 </Text>

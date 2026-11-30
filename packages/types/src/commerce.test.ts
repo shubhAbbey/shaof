@@ -9,7 +9,7 @@ import type {
   RefundDto,
   PaymentProviderContract,
   CodRefundPayoutDto,
-} from './index.js';
+} from './index';
 
 describe('@ecom/types: Commerce Contracts', () => {
   it('instantiates valid commerce domain objects', () => {

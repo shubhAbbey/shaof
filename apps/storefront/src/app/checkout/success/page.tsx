@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   CheckCircle2,
@@ -12,10 +11,7 @@ import {
   CreditCard,
   Banknote,
   ShoppingBag,
-  Clock,
   MapPin,
-  ChevronRight,
-  Receipt,
 } from 'lucide-react';
 import { Container } from '../../../components/ui/container';
 import { Button } from '../../../components/ui/button';
@@ -76,7 +72,7 @@ export default function CheckoutSuccessPage() {
   return (
     <div className="min-h-[80vh] py-10 sm:py-16 bg-gray-50/50">
       <Container size="md">
-        <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-xs border border-gray-100 space-y-6 max-w-xl mx-auto">
+        <div className="bg-white rounded-lg p-6 sm:p-10 shadow-xs border border-gray-100 space-y-6 max-w-xl mx-auto">
           {/* Success Banner */}
           <div className="text-center space-y-3">
             <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-xs border border-emerald-100">
@@ -94,7 +90,7 @@ export default function CheckoutSuccessPage() {
           </div>
 
           {/* Authoritative Order Summary Card */}
-          <div className="bg-gray-50/80 rounded-2xl p-5 border border-gray-100 space-y-3.5 text-xs sm:text-sm">
+          <div className="bg-gray-50/80 rounded-lg p-5 border border-gray-100 space-y-3.5 text-xs sm:text-sm">
             <div className="flex justify-between items-center pb-2.5 border-b border-gray-200/60">
               <span className="font-semibold text-gray-500">Order Number:</span>
               <span data-testid="confirmed-order-id" className="font-mono font-bold text-gray-900">
@@ -156,7 +152,7 @@ export default function CheckoutSuccessPage() {
 
           {/* Delivery Address Snapshot */}
           {order?.shippingAddress && (
-            <div className="bg-white p-4 rounded-xl border border-gray-100 space-y-1.5 text-xs text-left">
+            <div className="bg-white p-4 rounded-lg border border-gray-100 space-y-1.5 text-xs text-left">
               <div className="flex items-center gap-1.5 font-bold text-gray-900">
                 <MapPin className="h-3.5 w-3.5 text-brand-600" />
                 <span>Delivery Address</span>
@@ -172,7 +168,7 @@ export default function CheckoutSuccessPage() {
 
           {/* Value Props */}
           <div className="grid grid-cols-2 gap-3 text-left">
-            <div className="bg-white p-3 rounded-xl border border-gray-100 flex items-center gap-2.5">
+            <div className="bg-white p-3 rounded-lg border border-gray-100 flex items-center gap-2.5">
               <Truck className="h-4 w-4 text-brand-600 shrink-0" />
               <div className="text-[11px]">
                 <p className="font-bold text-gray-900">Standard Delivery</p>
@@ -180,7 +176,7 @@ export default function CheckoutSuccessPage() {
               </div>
             </div>
 
-            <div className="bg-white p-3 rounded-xl border border-gray-100 flex items-center gap-2.5">
+            <div className="bg-white p-3 rounded-lg border border-gray-100 flex items-center gap-2.5">
               <ShieldCheck className="h-4 w-4 text-brand-600 shrink-0" />
               <div className="text-[11px]">
                 <p className="font-bold text-gray-900">Easy Returns</p>
@@ -196,7 +192,7 @@ export default function CheckoutSuccessPage() {
                 variant="primary"
                 size="lg"
                 onClick={() => router.push(`/account/orders/${encodeURIComponent(orderId)}`)}
-                className="w-full font-bold shadow-md"
+                className="w-full font-bold shadow-md rounded-lg"
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >
                 View Order Details
@@ -209,7 +205,7 @@ export default function CheckoutSuccessPage() {
                 size="md"
                 onClick={() => router.push('/account/orders')}
                 leftIcon={<Package className="h-4 w-4" />}
-                className="w-full text-xs font-bold"
+                className="w-full text-xs font-bold rounded-lg"
               >
                 My Orders
               </Button>
@@ -219,7 +215,7 @@ export default function CheckoutSuccessPage() {
                 size="md"
                 onClick={() => router.push('/')}
                 leftIcon={<ShoppingBag className="h-4 w-4" />}
-                className="w-full text-xs font-bold"
+                className="w-full text-xs font-bold rounded-lg"
               >
                 Continue Shopping
               </Button>

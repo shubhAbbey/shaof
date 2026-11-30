@@ -603,8 +603,8 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
           {/* Product Grid Area */}
           <main className="lg:col-span-3">
             {isLoading ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-6">
-                {Array.from({ length: 6 }).map((_, i) => (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-y-5 justify-center">
+                {Array.from({ length: 10 }).map((_, i) => (
                   <ProductCardSkeleton key={i} />
                 ))}
               </div>
@@ -618,7 +618,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
               />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-6">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-y-5 justify-center">
                   {products.map((product, idx) => (
                     <ProductCard
                       key={product.id}
@@ -630,7 +630,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
 
                 {/* Next Page Error State with Retry Button */}
                 {loadMoreError && (
-                  <div className="mt-8 flex flex-col items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-center">
+                  <div className="mt-8 flex flex-col items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-center">
                     <Text className="text-xs font-semibold text-red-700">{loadMoreError}</Text>
                     <Button
                       variant="outline"
