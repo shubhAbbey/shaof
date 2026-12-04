@@ -258,8 +258,15 @@ function mapMedusaProductToStorefront(p: any): StorefrontProduct {
 
   const isNew = Boolean(p.metadata?.is_new);
   const isHot = Boolean(p.metadata?.is_hot);
-  const variantsCount = p.variants?.length || 1;
+  const variantsList = Array.isArray(p.variants) ? p.variants : [];
+  const variantsCount = variantsList.length;
   const hasMultipleVariants = variantsCount > 1;
+  const hasInStockVariant = variantsList.some((v: any) =>
+    v.manage_inventory
+      ? (v.inventory_quantity !== undefined ? v.inventory_quantity > 0 : true) ||
+        v.allow_backorder === true
+      : true
+  );
 
   // Extract all sizes and colors across options and variants
   const sizesSet = new Set<string>();
@@ -308,7 +315,7 @@ function mapMedusaProductToStorefront(p: any): StorefrontProduct {
     discountPercentage,
     isNew,
     isHot,
-    inStock: true,
+    inStock: hasInStockVariant,
     hasMultipleVariants,
     variantsCount,
     sizes: Array.from(sizesSet),
@@ -358,9 +365,10 @@ export async function fetchCommerceProducts(
     }
   }
 
+  const needsClientSideFilter = Boolean(brand || onSaleOnly);
   const queryParams = new URLSearchParams({
-    limit: limit.toString(),
-    offset: offset.toString(),
+    limit: (needsClientSideFilter ? Math.max(limit, 100) : limit).toString(),
+    offset: (needsClientSideFilter ? 0 : offset).toString(),
     fields: '*variants.prices,*categories,*collection,+metadata,*tags,*options.values',
   });
 
@@ -411,7 +419,7 @@ export async function fetchCommerceProducts(
       );
     }
 
-    return mappedProducts;
+    return needsClientSideFilter ? mappedProducts.slice(0, limit) : mappedProducts;
   } catch (err) {
     console.error('Error fetching commerce products:', err);
     return [];

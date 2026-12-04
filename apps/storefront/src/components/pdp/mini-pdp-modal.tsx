@@ -180,6 +180,11 @@ const MiniPdpContent: React.FC<{
                       <ArrowRight className="h-4 w-4 mr-1.5" />
                       <span>Go To Cart</span>
                     </>
+                  ) : !pdp.isAvailable ? (
+                    <>
+                      <ShoppingBag className="h-4 w-4 mr-1.5" />
+                      <span>Out of Stock</span>
+                    </>
                   ) : (
                     <>
                       <ShoppingBag className="h-4 w-4 mr-1.5" />
@@ -359,6 +364,11 @@ const MiniPdpContent: React.FC<{
                 <>
                   <ArrowRight className="h-4 w-4 mr-1.5" />
                   <span>Go To Cart</span>
+                </>
+              ) : !pdp.isAvailable ? (
+                <>
+                  <ShoppingBag className="h-4 w-4 mr-1.5" />
+                  <span>Out of Stock</span>
                 </>
               ) : (
                 <>

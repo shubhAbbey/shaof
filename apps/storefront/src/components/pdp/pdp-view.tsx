@@ -287,6 +287,11 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
                     <ArrowRight className="h-5 w-5 mr-2" />
                     <span>Go To Cart</span>
                   </>
+                ) : !pdp.isAvailable ? (
+                  <>
+                    <ShoppingBag className="h-5 w-5 mr-2" />
+                    <span>Out of Stock</span>
+                  </>
                 ) : (
                   <>
                     <ShoppingBag className="h-5 w-5 mr-2" />
@@ -460,6 +465,11 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
                         <>
                           <ArrowRight className="h-4 w-4 mr-1.5" />
                           <span>Go To Cart</span>
+                        </>
+                      ) : !pdp.isAvailable ? (
+                        <>
+                          <ShoppingBag className="h-4 w-4 mr-1.5" />
+                          <span>Out of Stock</span>
                         </>
                       ) : (
                         <>

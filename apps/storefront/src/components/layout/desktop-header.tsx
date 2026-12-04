@@ -276,6 +276,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
         {activeCategoryIndex !== null && categories[activeCategoryIndex] && (
           <MegaMenu
             category={categories[activeCategoryIndex]}
+            allCategories={categories}
             isOpen={activeCategoryIndex !== null}
             onClose={(restoreFocus = true) => {
               const currentIdx = activeCategoryIndex;

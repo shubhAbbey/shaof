@@ -8,6 +8,7 @@ import { MiniPdpModal } from '../pdp/mini-pdp-modal';
 import { AuthModal } from '../auth/auth-modal';
 import { CartDrawer } from '../cart/cart-drawer';
 import { AddressDrawer } from '../address/address-drawer';
+import { StorefrontCmsProvider } from '../../context/storefront-cms-context';
 import type { CmsCategoryNavItemDto, CmsFooterNavColumnDto, CmsGlobalSettingsDto } from '@ecom/types';
 
 interface StorefrontShellProps {
@@ -40,7 +41,7 @@ export function StorefrontShell({
   }
 
   return (
-    <>
+    <StorefrontCmsProvider footerNav={footerNav} globalSettings={globalSettings}>
       <Header navigation={headerNav} globalSettings={globalSettings} />
       <div className="flex-1" data-testid="storefront-content">
         {children}
@@ -50,6 +51,6 @@ export function StorefrontShell({
       <AuthModal />
       <CartDrawer />
       <AddressDrawer />
-    </>
+    </StorefrontCmsProvider>
   );
 }

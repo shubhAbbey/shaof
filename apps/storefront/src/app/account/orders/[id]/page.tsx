@@ -258,7 +258,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
   // Handle Payment Retry
   async function handleRetryPayment() {
-    if (!order) return;
+    if (!order || isRetryingPayment) return;
     setIsRetryingPayment(true);
     setRetryError(null);
 
@@ -278,40 +278,53 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
           key: data.razorpayOrder.keyId,
           amount: data.razorpayOrder.amount,
           currency: data.razorpayOrder.currency,
-          name: 'ECOM Fashion Studio',
-          description: `Payment for Order #${order.id}`,
+          name: 'ATEEVRA',
+          description: `Payment for Order #${order.displayId || order.id}`,
           order_id: data.razorpayOrder.id,
           handler: async function (response: any) {
-            // Verify payment
-            const verifyRes = await fetch('/api/checkout/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
-            });
-            const verifyData = await verifyRes.json();
-            if (verifyData.success) {
-              window.location.reload();
-            } else {
-              setRetryError('Payment verification failed.');
+            try {
+              const verifyRes = await fetch('/api/checkout/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyRes.ok && verifyData.success) {
+                window.location.reload();
+              } else {
+                setRetryError(verifyData.message || 'Payment verification failed.');
+              }
+            } finally {
+              setIsRetryingPayment(false);
             }
+          },
+          modal: {
+            ondismiss: function () {
+              setRetryError('Payment was cancelled before completion. You can retry when ready.');
+              setIsRetryingPayment(false);
+            },
           },
           prefill: {
             name: order.shippingAddress.fullName,
             contact: order.shippingAddress.mobile,
             email: order.email,
           },
-          theme: { color: '#0F172A' },
+          theme: { color: '#881337' },
         };
 
         if (typeof window !== 'undefined' && (window as any).Razorpay) {
           const rzp = new (window as any).Razorpay(options);
+          rzp.on('payment.failed', (resp: any) => {
+            setRetryError(resp?.error?.description || 'Payment failed at gateway. Please retry.');
+            setIsRetryingPayment(false);
+          });
           rzp.open();
+          return;
         } else {
-          // In test/mock mode without CDN script
           setRetryError('Online payment modal not loaded. Please try again.');
         }
       }

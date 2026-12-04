@@ -10,9 +10,20 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { variantId, quantity = 1, metadata } = body || {};
 
-    if (!variantId) {
+    if (!variantId || typeof variantId !== 'string') {
       return NextResponse.json(
         { success: false, error: 'MISSING_VARIANT_ID', message: 'Variant ID is required' },
+        { status: 400 }
+      );
+    }
+
+    if (variantId.startsWith('prod_')) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'INVALID_VARIANT_ID',
+          message: 'A purchasable product variant is required instead of a product ID.',
+        },
         { status: 400 }
       );
     }
@@ -77,14 +88,25 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error: any) {
     const msg = error?.message || 'Failed to add item to cart';
-    const isInventory = msg.includes('INSUFFICIENT_INVENTORY') || msg.toLowerCase().includes('stock');
+    const lower = msg.toLowerCase();
+    const isInventory = msg.includes('INSUFFICIENT_INVENTORY') || lower.includes('stock');
+    const isInvalidVariant =
+      lower.includes('do not exist') ||
+      lower.includes('not published') ||
+      lower.includes('variant') && lower.includes('not found');
+    const status = isInventory || isInvalidVariant ? 400 : 500;
+    const errorCode = isInventory
+      ? 'INSUFFICIENT_INVENTORY'
+      : isInvalidVariant
+      ? 'INVALID_VARIANT_ID'
+      : 'ADD_TO_CART_FAILED';
     return NextResponse.json(
       {
         success: false,
-        error: isInventory ? 'INSUFFICIENT_INVENTORY' : 'ADD_TO_CART_FAILED',
+        error: errorCode,
         message: isInventory ? 'The requested quantity exceeds available stock.' : msg,
       },
-      { status: isInventory ? 400 : 500 }
+      { status }
     );
   }
 }
