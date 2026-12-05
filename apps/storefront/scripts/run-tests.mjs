@@ -9451,4 +9451,140 @@ describe('Msite Bottom Navigation & 2-Column Categories Overlay', () => {
   });
 });
 
+describe('Phase P13: Unified Loading, Skeleton, Empty, Error & Feedback States', () => {
+  const baseDir = path.join(__dirname, '..');
+  const asyncFetchTs = fs.readFileSync(
+    path.join(baseDir, 'src/lib/async-fetch.ts'),
+    'utf8'
+  );
+  const skeletonTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/skeleton.tsx'),
+    'utf8'
+  );
+  const emptyStateTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/empty-state.tsx'),
+    'utf8'
+  );
+  const errorStateTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/error-state.tsx'),
+    'utf8'
+  );
+  const toastTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/toast.tsx'),
+    'utf8'
+  );
+  const homepageFeedTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/home/homepage-product-feed.tsx'),
+    'utf8'
+  );
+  const plpViewTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/plp/interactive-plp-view.tsx'),
+    'utf8'
+  );
+  const wishlistPageTsx = fs.readFileSync(
+    path.join(baseDir, 'src/app/wishlist/page.tsx'),
+    'utf8'
+  );
+  const ordersPageTsx = fs.readFileSync(
+    path.join(baseDir, 'src/app/account/orders/page.tsx'),
+    'utf8'
+  );
+
+  it('enforces retryability classification and fetchWithTimeout abort policy in async-fetch.ts', () => {
+    assert.ok(
+      asyncFetchTs.includes('DEFAULT_ASYNC_TIMEOUT_MS = 15000'),
+      'Defines deterministic 15s default request timeout'
+    );
+    assert.ok(
+      asyncFetchTs.includes('status === 408 || status === 429 || status >= 500'),
+      'Distinguishes retryable HTTP statuses (408/429/5xx) from non-retryable 4xx'
+    );
+    assert.ok(
+      asyncFetchTs.includes('new AbortController()') && asyncFetchTs.includes('clearTimeout'),
+      'Wires AbortController timeout with guaranteed timer cleanup'
+    );
+  });
+
+  it('validates unified ErrorState, EmptyState, Skeleton, and Toast accessibility & msite clearance', () => {
+    assert.ok(errorStateTsx.includes('retryable'), 'ErrorState distinguishes retryable from non-retryable errors');
+    assert.ok(errorStateTsx.includes('aria-live="assertive"'), 'ErrorState announces urgent errors to screen readers');
+    assert.ok(errorStateTsx.includes('errorCode'), 'ErrorState supports opaque operational reference identifiers');
+
+    assert.ok(emptyStateTsx.includes('role="region"'), 'EmptyState uses landmark region role distinct from alert errors');
+    assert.ok(emptyStateTsx.includes('bg-brand-900'), 'EmptyState CTA uses canonical brand-900 token');
+
+    for (const skName of [
+      'PLPSkeleton',
+      'PDPSkeleton',
+      'CartSkeleton',
+      'CheckoutSkeleton',
+      'AccountSkeleton',
+      'SearchSkeleton',
+      'CMSSkeleton',
+      'WishlistSkeleton',
+    ]) {
+      const idx = skeletonTsx.indexOf(`export const ${skName}`);
+      assert.ok(idx >= 0, `Skeleton export ${skName} exists`);
+    }
+    assert.ok(skeletonTsx.includes('aria-busy="true"'), 'Route skeletons expose aria-busy');
+    assert.ok(skeletonTsx.includes('role="status"'), 'Route skeletons expose live status role');
+
+    assert.ok(
+      toastTsx.includes('bottom-20 lg:bottom-4'),
+      'ToastContainer clears msite bottom nav bar cleanly'
+    );
+  });
+
+  it('covers loading.tsx and error.tsx boundaries across consumer portal routes', () => {
+    const requiredRouteFiles = [
+      'src/app/trends/loading.tsx',
+      'src/app/trends/error.tsx',
+      'src/app/sale/loading.tsx',
+      'src/app/sale/error.tsx',
+      'src/app/sale/all/error.tsx',
+      'src/app/wishlist/error.tsx',
+      'src/app/policies/[slug]/error.tsx',
+      'src/app/checkout/success/loading.tsx',
+      'src/app/checkout/success/error.tsx',
+      'src/app/account/orders/error.tsx',
+      'src/app/account/orders/[id]/error.tsx',
+    ];
+    for (const rel of requiredRouteFiles) {
+      assert.ok(
+        fs.existsSync(path.join(baseDir, rel)),
+        `Required async boundary file exists: ${rel}`
+      );
+    }
+  });
+
+  it('ensures client async feeds, PLP filters, wishlist, and orders distinguish errors from empty states with retry', () => {
+    assert.ok(
+      homepageFeedTsx.includes('fetchWithTimeout') && homepageFeedTsx.includes('{loadError && ('),
+      'HomepageProductFeed renders retryable inline error alert with timeout protection'
+    );
+    assert.ok(
+      plpViewTsx.includes('filterError') && plpViewTsx.includes('fetchWithTimeout') && plpViewTsx.includes('aria-live="polite"'),
+      'InteractivePlpView surfaces filter errors cleanly with timeout, cancellation, and live announcements'
+    );
+    assert.ok(
+      wishlistPageTsx.includes('if (error)') && wishlistPageTsx.includes('<ErrorState'),
+      'WishlistPage renders ErrorState prior to empty check so failures are not mislabeled empty'
+    );
+    assert.ok(
+      ordersPageTsx.includes('fetchWithTimeout') && ordersPageTsx.includes('<ErrorState'),
+      'OrderHistoryPage uses fetchWithTimeout and unified ErrorState retry'
+    );
+  });
+
+  it('preserves immutable AteevraLoader SHA-256 checksum byte-for-byte in P13', () => {
+    const loaderPath = path.join(baseDir, 'src/components/ui/ateevra-loader.tsx');
+    const loaderHash = crypto.createHash('sha256').update(fs.readFileSync(loaderPath)).digest('hex');
+    assert.strictEqual(
+      loaderHash,
+      'f3875183c1fdeab4df980d1ae1964ffa14d08cc8848f1df59819b980a100d384',
+      'AteevraLoader must remain unmodified byte-for-byte'
+    );
+  });
+});
+
 console.log('--- ALL TESTS COMPLETED SUCCESSFULLY ---');

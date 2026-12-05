@@ -96,7 +96,7 @@ const ToastContainer: React.FC<{ toasts: Toast[]; onRemove: (id: string) => void
     <div
       aria-live="polite"
       role="status"
-      className="fixed bottom-4 right-4 z-50 flex flex-col space-y-2 max-w-md w-full px-4 sm:px-0 pointer-events-none"
+      className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col space-y-2 max-w-md w-full px-4 sm:px-0 pointer-events-none"
     >
       {toasts.map((item) => (
         <div

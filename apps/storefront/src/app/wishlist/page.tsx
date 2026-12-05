@@ -15,12 +15,13 @@ import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Card } from '../../components/ui/card';
 import { AteevraLoader } from '../../components/ui/ateevra-loader';
+import { ErrorState } from '../../components/ui/error-state';
 import { WishlistSkeleton } from '../../components/ui/skeleton';
 import { formatINR, cn } from '../../lib/utils';
 import type { WishlistItemDto } from '@ecom/types';
 
 export default function WishlistPage() {
-  const { items, itemCount, isLoading, removeFromWishlist } = useWishlist();
+  const { items, itemCount, isLoading, error, refreshWishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const { isAuthenticated, openLogin } = useAuth();
   const { globalSettings } = useStorefrontCms();
@@ -91,6 +92,24 @@ export default function WishlistPage() {
       <div className="min-h-[70vh] bg-gray-50/50 py-8 sm:py-12">
         <Container>
           <WishlistSkeleton />
+        </Container>
+      </div>
+    );
+  }
+
+  // 2b. Error State (distinct from empty wishlist)
+  if (error) {
+    return (
+      <div className="min-h-[70vh] bg-gray-50/50 py-12 sm:py-16">
+        <Container size="md">
+          <ErrorState
+            title="Unable to Load Wishlist"
+            message={error}
+            retryable
+            onRetry={refreshWishlist}
+            actionText="Explore Catalog"
+            actionHref="/products"
+          />
         </Container>
       </div>
     );

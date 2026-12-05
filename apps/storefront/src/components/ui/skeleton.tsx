@@ -75,7 +75,13 @@ export const PLPSkeleton: React.FC<{ count?: number; className?: string }> = ({
   className,
 }) => {
   return (
-    <div className={cn('w-full py-6 space-y-6', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading products"
+      className={cn('w-full py-6 space-y-6', className)}
+    >
+      <span className="sr-only">Loading products...</span>
       {/* PLP Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-4">
         <div className="space-y-2">
@@ -101,7 +107,13 @@ PLPSkeleton.displayName = 'PLPSkeleton';
 
 export const PDPSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-6 lg:py-10', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading product details"
+      className={cn('w-full py-6 lg:py-10', className)}
+    >
+      <span className="sr-only">Loading product details...</span>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Left: Gallery Skeleton (6 cols) */}
         <div className="lg:col-span-6 space-y-4">
@@ -150,7 +162,13 @@ PDPSkeleton.displayName = 'PDPSkeleton';
 
 export const CartSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-8', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading shopping bag"
+      className={cn('w-full py-8', className)}
+    >
+      <span className="sr-only">Loading shopping bag...</span>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Cart items list (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
@@ -192,7 +210,13 @@ CartSkeleton.displayName = 'CartSkeleton';
 
 export const CheckoutSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-8', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading checkout"
+      className={cn('w-full py-8', className)}
+    >
+      <span className="sr-only">Loading checkout...</span>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Checkout Steps (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
@@ -268,7 +292,13 @@ AddressCardSkeleton.displayName = 'AddressCardSkeleton';
 
 export const AccountSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-8 space-y-6', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading account"
+      className={cn('w-full py-8 space-y-6', className)}
+    >
+      <span className="sr-only">Loading account...</span>
       {/* Profile Header */}
       <div className="p-6 rounded-lg border border-gray-100 bg-white flex items-center gap-4">
         <Skeleton className="h-16 w-16 rounded-full shrink-0" />
@@ -297,7 +327,13 @@ AccountSkeleton.displayName = 'AccountSkeleton';
 
 export const SearchSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-6 space-y-6', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading search results"
+      className={cn('w-full py-6 space-y-6', className)}
+    >
+      <span className="sr-only">Loading search results...</span>
       <Skeleton className="h-12 w-full max-w-xl mx-auto rounded-lg" />
       <div className="flex justify-center gap-2">
         <Skeleton className="h-7 w-20 rounded-full" />
@@ -316,7 +352,13 @@ SearchSkeleton.displayName = 'SearchSkeleton';
 
 export const CMSSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-6 space-y-8', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading page content"
+      className={cn('w-full py-6 space-y-8', className)}
+    >
+      <span className="sr-only">Loading page content...</span>
       <BannerSkeleton />
       <div className="max-w-3xl mx-auto space-y-4">
         <Skeleton className="h-8 w-2/3 rounded-md mx-auto" />
@@ -335,7 +377,13 @@ CMSSkeleton.displayName = 'CMSSkeleton';
 
 export const WishlistSkeleton: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={cn('w-full py-6 space-y-6', className)} aria-hidden="true">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading wishlist"
+      className={cn('w-full py-6 space-y-6', className)}
+    >
+      <span className="sr-only">Loading wishlist...</span>
       <div className="flex justify-between items-center border-b border-gray-100 pb-4">
         <Skeleton className="h-8 w-36 rounded-md" />
         <Skeleton className="h-4 w-20 rounded-sm" />

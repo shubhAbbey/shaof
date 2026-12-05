@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -23,10 +23,12 @@ import {
 import { Container } from '../../../components/ui/container';
 import { Button } from '../../../components/ui/button';
 import { Dialog } from '../../../components/ui/dialog';
+import { ErrorState } from '../../../components/ui/error-state';
 import { AccountSkeleton, OrderItemSkeleton } from '../../../components/ui/skeleton';
 import { LoginForm } from '../../../components/auth/login-form';
 import { CmsSupportCard } from '../../../components/checkout/cms-support-card';
 import { useAuth } from '../../../context/auth-context';
+import { AsyncRequestError, fetchWithTimeout, isRetryableHttpStatus } from '../../../lib/async-fetch';
 import type { OrderDto } from '@ecom/types';
 
 export default function OrderHistoryPage() {
@@ -36,6 +38,7 @@ export default function OrderHistoryPage() {
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorRetryable, setErrorRetryable] = useState<boolean>(true);
 
   // Cancellation Modal State
   const [cancelModalOrder, setCancelModalOrder] = useState<OrderDto | null>(null);
@@ -44,6 +47,38 @@ export default function OrderHistoryPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState<string | null>(null);
 
+  const loadOrders = useCallback(async (signal?: AbortSignal) => {
+    setIsLoading(true);
+    setError(null);
+    setErrorRetryable(true);
+
+    try {
+      const res = await fetchWithTimeout('/api/account/orders', { signal });
+      if (!res.ok) {
+        throw new AsyncRequestError(`Unable to load orders (HTTP ${res.status}).`, {
+          status: res.status,
+          retryable: isRetryableHttpStatus(res.status),
+        });
+      }
+      const data = await res.json();
+      if (!signal?.aborted) {
+        if (data.success && Array.isArray(data.orders)) {
+          setOrders(data.orders);
+        } else {
+          setOrders([]);
+        }
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError' && !err?.isTimeout) return;
+      if (!signal?.aborted) {
+        setError(err?.message || 'Unable to load orders right now.');
+        setErrorRetryable(err instanceof AsyncRequestError ? err.retryable : true);
+      }
+    } finally {
+      if (!signal?.aborted) setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated || !customer) {
@@ -51,40 +86,10 @@ export default function OrderHistoryPage() {
       return;
     }
 
-    let isMounted = true;
-
-    async function fetchOrders() {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const res = await fetch('/api/account/orders');
-        if (!res.ok) {
-          throw new Error('Failed to load orders');
-        }
-        const data = await res.json();
-        if (isMounted) {
-          if (data.success && Array.isArray(data.orders)) {
-            setOrders(data.orders);
-          } else {
-            setOrders([]);
-          }
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          setError(err.message || 'Unable to load orders');
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    fetchOrders();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isAuthenticated, customer, authLoading]);
+    const controller = new AbortController();
+    loadOrders(controller.signal);
+    return () => controller.abort();
+  }, [isAuthenticated, customer, authLoading, loadOrders]);
 
   // Handle Order Cancellation Submit
   const handleConfirmCancel = async () => {
@@ -201,7 +206,8 @@ export default function OrderHistoryPage() {
 
           {/* Loading State */}
           {isLoading && (
-            <div className="space-y-4">
+            <div role="status" aria-busy="true" aria-label="Loading order history" className="space-y-4">
+              <span className="sr-only">Loading order history...</span>
               <OrderItemSkeleton />
               <OrderItemSkeleton />
               <OrderItemSkeleton />
@@ -210,18 +216,14 @@ export default function OrderHistoryPage() {
 
           {/* Error State */}
           {!isLoading && error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center space-y-3">
-              <AlertCircle className="h-8 w-8 text-red-500 mx-auto" />
-              <p className="text-sm font-semibold text-red-800">{error}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.location.reload()}
-                className="text-xs rounded-lg"
-              >
-                Retry
-              </Button>
-            </div>
+            <ErrorState
+              title="Unable to Load Orders"
+              message={error}
+              retryable={errorRetryable}
+              onRetry={() => loadOrders()}
+              actionText="Back to Account"
+              actionHref="/account"
+            />
           )}
 
           {/* Empty State */}

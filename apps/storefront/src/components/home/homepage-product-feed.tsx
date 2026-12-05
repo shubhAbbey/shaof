@@ -8,8 +8,8 @@ import { Container } from '../ui/container';
 import { Heading, Text } from '../ui/typography';
 import { Button } from '../ui/button';
 import { ProductCard } from '../sections/product-card';
-import { AteevraLoader } from '../ui/ateevra-loader';
-import { Sparkles, AlertCircle } from 'lucide-react';
+import { Sparkles, RefreshCw } from 'lucide-react';
+import { fetchWithTimeout } from '../../lib/async-fetch';
 
 export interface HomepageProductFeedProps {
   initialProducts: StorefrontProduct[];
@@ -147,7 +147,7 @@ export const HomepageProductFeed: React.FC<HomepageProductFeedProps> = ({
     setLoadError(null);
 
     try {
-      const res = await fetch(`/api/products?limit=24&offset=${nextOffset}`);
+      const res = await fetchWithTimeout(`/api/products?limit=24&offset=${nextOffset}`);
       if (!res.ok) {
         throw new Error(`Failed to load more products: HTTP ${res.status}`);
       }
@@ -164,9 +164,13 @@ export const HomepageProductFeed: React.FC<HomepageProductFeedProps> = ({
       setTotalCount(data.totalCount ?? totalCount);
       setHasMore(data.hasMore ?? false);
       setNextOffset(data.nextOffset);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error in homepage bottom product feed pagination:', err);
-      setLoadError('Unable to load more products. Please try again.');
+      setLoadError(
+        err?.message && err?.name === 'AsyncRequestError'
+          ? err.message
+          : 'Unable to load more styles. Please try again.'
+      );
     } finally {
       isLoadingMoreRef.current = false;
       setIsLoadingMore(false);
@@ -242,6 +246,30 @@ export const HomepageProductFeed: React.FC<HomepageProductFeedProps> = ({
           </div>
         )}
 
+        {/* Accessible pagination status announcement */}
+        <div className="sr-only" role="status" aria-live="polite">
+          {isLoadingMore ? 'Loading more curated styles...' : ''}
+        </div>
+
+        {/* Inline Retryable Error State for Pagination Failures */}
+        {loadError && (
+          <div
+            role="alert"
+            className="mt-6 flex flex-col items-center justify-center gap-2.5 rounded-xl border border-red-200 bg-red-50/70 p-4 text-center"
+          >
+            <p className="text-xs sm:text-sm font-medium text-red-900">{loadError}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLoadMore}
+              isLoading={isLoadingMore}
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+            >
+              Try Again
+            </Button>
+          </div>
+        )}
+
         {/* Load More Button when multiple products exist */}
         {hasMore && hasMultipleProducts && !loadError && (
           <div className="hidden md:flex flex-col items-center justify-center mt-6 sm:mt-8">
@@ -250,7 +278,7 @@ export const HomepageProductFeed: React.FC<HomepageProductFeedProps> = ({
               size="sm"
               onClick={handleLoadMore}
               isLoading={isLoadingMore}
-              className="min-w-[200px] font-bold text-gray-800 border-gray-300 hover:border-brand-600 hover:text-brand-600 shadow-xs"
+              className="min-w-[200px] font-bold text-gray-800 border-gray-300 hover:border-brand-900 hover:text-brand-900 shadow-xs"
             >
               {isLoadingMore ? 'Loading More...' : `View More Styles`}
             </Button>
