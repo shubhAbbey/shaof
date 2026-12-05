@@ -9917,4 +9917,27 @@ describe('Phase P17: Marketing Attribution, Opt-In Consent, Leads & Super Admin 
   });
 });
 
+describe('Dual-Channel OTP Delivery (Mobile SMS + Registered Email)', () => {
+  const baseDir = path.join(__dirname, '..');
+  const readSrc = (relPath) => fs.readFileSync(path.join(baseDir, relPath), 'utf8');
+
+  it('wires email OTP provider alongside SMS across OtpService, customer register, and OTP request routes', () => {
+    const otpServiceSrc = readSrc('src/lib/auth/otp-service.ts');
+    const emailProviderSrc = readSrc('src/lib/auth/email-provider.ts');
+    const registerRouteSrc = readSrc('src/app/api/auth/customer/register/route.ts');
+    const otpRequestRouteSrc = readSrc('src/app/api/auth/otp/request/route.ts');
+    const loginFormSrc = readSrc('src/components/auth/login-form.tsx');
+    const registerFormSrc = readSrc('src/components/auth/register-form.tsx');
+
+    assert.ok(emailProviderSrc.includes('buildOtpEmailContent'), 'Renders OTP email template for all OtpTypes');
+    assert.ok(emailProviderSrc.includes('SmtpEmailProvider') && emailProviderSrc.includes('ResendEmailProvider'), 'Supports SMTP and HTTP email providers');
+    assert.ok(otpServiceSrc.includes('emailProvider.sendOtp(recipientEmail, rawOtp, type)'), 'Sends identical OTP to registered email and mobile');
+    assert.ok(otpServiceSrc.includes('otp:reg_email:${mobile}'), 'Persists pending registration email for OTP resends');
+    assert.ok(registerRouteSrc.includes('email: normalizedEmail'), 'Registration endpoint passes registered email to OtpService');
+    assert.ok(otpRequestRouteSrc.includes('lookupCustomerContactByPhone'), 'OTP request resolves registered email from Medusa for existing users');
+    assert.ok(loginFormSrc.includes('deliveryChannels?.maskedEmail'), 'Login OTP UI displays masked registered email delivery confirmation');
+    assert.ok(registerFormSrc.includes('email: email.trim()'), 'Registration resend passes registered email');
+  });
+});
+
 console.log('--- ALL TESTS COMPLETED SUCCESSFULLY ---');

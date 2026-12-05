@@ -69,6 +69,44 @@ export class MedusaCustomerService {
     }
   }
 
+  /**
+   * Server-to-Server lookup resolving only existence and registered notification email
+   * for dual-channel OTP delivery. Never exposed directly to unauthenticated browser responses.
+   */
+  static async lookupCustomerContactByPhone(
+    rawMobile: string
+  ): Promise<{ exists: boolean; email: string | null }> {
+    const validation = normalizeIndianMobile(rawMobile);
+    if (!validation.isValid) {
+      return { exists: false, email: null };
+    }
+    const phone = validation.normalized;
+
+    try {
+      const res = await fetch(
+        `${MEDUSA_URL}/store/customers/contact?phone=${encodeURIComponent(phone)}`,
+        {
+          method: 'GET',
+          headers: getMedusaHeaders(),
+          cache: 'no-store',
+        }
+      );
+
+      if (!res.ok) {
+        return { exists: false, email: null };
+      }
+
+      const data = await res.json();
+      return {
+        exists: Boolean(data.exists),
+        email: typeof data.email === 'string' && data.email.trim() ? data.email.trim().toLowerCase() : null,
+      };
+    } catch (err: any) {
+      console.warn('[MedusaCustomerService] lookupCustomerContactByPhone fallback:', err.message);
+      return { exists: false, email: null };
+    }
+  }
+
 
   /**
    * Create or update customer in Medusa's customer store

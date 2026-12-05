@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       mobile: result.customer?.mobile || mobile,
       firstName: resolvedFirstName || existing.customer?.firstName || undefined,
       lastName: resolvedLastName || existing.customer?.lastName || undefined,
-      email: email || existing.customer?.email || undefined,
+      email: email || result.customer?.email || existing.customer?.email || undefined,
       gender: gender || existing.customer?.gender || undefined,
       dateOfBirth: dateOfBirth || existing.customer?.dateOfBirth || undefined,
     });

@@ -15,6 +15,8 @@ import { normalizeIndianMobile } from './phone-utils';
 import { getRedisClient, IRedisAdapter } from './redis-client';
 import { checkRateLimit } from './rate-limiter';
 import { getSmsProvider, ISmsProvider } from './sms-provider';
+import { getEmailProvider, IEmailProvider } from './email-provider';
+import { isValidEmail, maskEmail } from '@ecom/types';
 import type {
   OtpType,
   OtpSessionState,
@@ -56,11 +58,13 @@ export function isAuthorizedS2S(token?: string): boolean {
 
 export interface RequestOtpOptions {
   mobile: string;
+  email?: string | null;
   type?: OtpType;
   ip?: string;
   s2sToken?: string;
   redis?: IRedisAdapter;
   smsProvider?: ISmsProvider;
+  emailProvider?: IEmailProvider;
 }
 
 export interface VerifyOtpOptions {
@@ -84,9 +88,19 @@ export class OtpService {
    * 1. Request OTP Flow
    */
   static async requestOtp(options: RequestOtpOptions): Promise<RequestOtpResponse> {
-    const { mobile: rawMobile, type = 'login', ip, s2sToken, redis: customRedis, smsProvider: customProvider } = options;
+    const {
+      mobile: rawMobile,
+      email: rawEmail,
+      type = 'login',
+      ip,
+      s2sToken,
+      redis: customRedis,
+      smsProvider: customProvider,
+      emailProvider: customEmailProvider,
+    } = options;
     const redis = customRedis || getRedisClient();
     const smsProvider = customProvider || getSmsProvider();
+    const emailProvider = customEmailProvider || getEmailProvider();
 
     // 1. Mobile normalization & validation
     const validation = normalizeIndianMobile(rawMobile);
@@ -124,6 +138,23 @@ export class OtpService {
       }
     }
 
+    // Determine registered email for dual-channel OTP delivery
+    const pendingRegEmailKey = `otp:reg_email:${mobile}`;
+    let recipientEmail: string | undefined = isValidEmail(rawEmail)
+      ? (rawEmail as string).trim().toLowerCase()
+      : undefined;
+
+    if (!recipientEmail && type === 'register') {
+      const savedPendingEmail = await redis.get(pendingRegEmailKey);
+      if (isValidEmail(savedPendingEmail)) {
+        recipientEmail = savedPendingEmail!.trim().toLowerCase();
+      }
+    }
+
+    if (recipientEmail && type === 'register') {
+      await redis.set(pendingRegEmailKey, recipientEmail, 'EX', OTP_TTL_SECONDS * 6);
+    }
+
     // 4. Cryptographically Secure OTP Generation
     const rawOtp = generateSecureOtp();
     const otpHash = hashOtp(rawOtp, mobile);
@@ -139,6 +170,7 @@ export class OtpService {
     // 5. Store temporary state in Redis (TTL = 300s)
     const state: OtpSessionState = {
       mobile,
+      ...(recipientEmail ? { email: recipientEmail } : {}),
       otpHash,
       // rawOtp is ONLY stored when authorized via S2S or in development mode
       rawOtp: isDevFetchEligible ? rawOtp : undefined,
@@ -152,23 +184,53 @@ export class OtpService {
     const redisKey = `otp:${mobile}`;
     await redis.set(redisKey, JSON.stringify(state), 'EX', OTP_TTL_SECONDS);
 
-    // 6. External SMS / OTP Provider Dispatch
-    const smsResult = await smsProvider.sendOtp(mobile, rawOtp, type);
-    if (!smsResult.success) {
-      // Clean up state if delivery failed
+    // 6. External SMS & Registered Email Provider Dispatch (same 6-digit OTP)
+    const [smsResult, emailResult] = await Promise.all([
+      smsProvider.sendOtp(mobile, rawOtp, type),
+      recipientEmail
+        ? emailProvider.sendOtp(recipientEmail, rawOtp, type)
+        : Promise.resolve(null),
+    ]);
+
+    const smsDelivered = Boolean(smsResult?.success);
+    const emailDelivered = Boolean(emailResult?.success);
+
+    if (recipientEmail && !emailDelivered) {
+      console.warn(
+        `[OtpService] Email OTP delivery failed for ${maskEmail(recipientEmail)} (${type}):`,
+        emailResult?.error || 'UNKNOWN_EMAIL_ERROR'
+      );
+    }
+
+    // Fail closed if no channel delivered (preserves SMS_GATEWAY_DOWN semantics when SMS-only fails)
+    if (!smsDelivered && !emailDelivered) {
       await redis.del(redisKey);
       return {
         success: false,
-        message: 'Failed to deliver SMS. Please try again.',
+        message: recipientEmail
+          ? 'Failed to deliver OTP via SMS and email. Please try again.'
+          : 'Failed to deliver SMS. Please try again.',
         expiresInSeconds: 0,
-        error: smsResult.error || 'SMS_DELIVERY_FAILED',
+        error: smsResult?.error || emailResult?.error || 'SMS_DELIVERY_FAILED',
+        channels: {
+          sms: false,
+          email: false,
+          ...(recipientEmail ? { maskedEmail: maskEmail(recipientEmail) } : {}),
+        },
       };
     }
 
     return {
       success: true,
-      message: 'OTP sent successfully',
+      message: emailDelivered
+        ? 'OTP sent successfully to mobile and registered email'
+        : 'OTP sent successfully',
       expiresInSeconds: OTP_TTL_SECONDS,
+      channels: {
+        sms: smsDelivered,
+        email: emailDelivered,
+        ...(recipientEmail ? { maskedEmail: maskEmail(recipientEmail) } : {}),
+      },
     };
   }
 
@@ -266,12 +328,13 @@ export class OtpService {
 
     // 5. Successful Verification -> Invalidate OTP immediately to prevent replay
     await redis.del(redisKey);
+    await redis.del(`otp:reg_email:${mobile}`);
 
     // 6. Return authenticated customer session payload
     const customerSession = {
       id: `cus_${crypto.createHash('sha256').update(mobile).digest('hex').substring(0, 24)}`,
       mobile,
-      email: email || null,
+      email: email || state.email || null,
       firstName: fullName ? fullName.split(' ')[0] : null,
       lastName: fullName && fullName.split(' ').length > 1 ? fullName.split(' ').slice(1).join(' ') : null,
     };

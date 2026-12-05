@@ -31,7 +31,7 @@ export const storefrontBffPaths: Record<string, OpenApiPathItem> = {
       tags: ['Storefront BFF — Customer Authentication'],
       summary: 'Request Mobile OTP',
       description:
-        'Initiates mobile OTP authentication for Indian phone numbers (+91 E.164). Rate-limited to 3 requests per 10 minutes in Redis.',
+        'Initiates dual-channel (SMS + registered email) OTP authentication for Indian phone numbers (+91 E.164). Rate-limited to 3 requests per 10 minutes in Redis.',
       operationId: 'bffOtpRequest',
       requestBody: {
         required: true,
@@ -43,7 +43,7 @@ export const storefrontBffPaths: Record<string, OpenApiPathItem> = {
       },
       responses: {
         '200': {
-          description: 'OTP dispatched via SMS provider (or mock in development)',
+          description: 'OTP dispatched via SMS and registered email providers (or mock in development)',
           content: {
             'application/json': {
               schema: {
@@ -52,6 +52,14 @@ export const storefrontBffPaths: Record<string, OpenApiPathItem> = {
                   success: { type: 'boolean', const: true },
                   message: { type: 'string' },
                   expiresInSeconds: { type: 'integer', example: 300 },
+                  channels: {
+                    type: 'object',
+                    properties: {
+                      sms: { type: 'boolean', example: true },
+                      email: { type: 'boolean', example: true },
+                      maskedEmail: { type: 'string', example: 'aa***@example.com' },
+                    },
+                  },
                 },
               },
             },

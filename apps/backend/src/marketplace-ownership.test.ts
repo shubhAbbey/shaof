@@ -13,6 +13,7 @@ import { Migration20261019000000 } from './modules/marketplace/migrations/Migrat
 
 import type { AuthenticatedSessionDto, MerchantRole, MerchantMemberStatus } from '@ecom/types';
 import { GET as customerLookupRoute } from './api/store/customers/lookup/route.js';
+import { GET as customerContactRoute } from './api/store/customers/contact/route.js';
 import { POST as customerSaveRoute } from './api/store/customers/route.js';
 import { GET as merchantProductsGetRoute, POST as merchantProductsPostRoute } from './api/merchant/products/route.js';
 import {
@@ -644,6 +645,44 @@ describe('M2-01: Backend Marketplace Ownership & Tenant Scoping Matrix', () => {
       await customerLookupRoute(req, res);
       assert.equal(res.statusCode, 400);
       assert.equal(res.body.error, 'PHONE_REQUIRED');
+    });
+
+    // 11.1B S2S Customer Notification Email Contact Resolution
+    it('NEGATIVE: GET /store/customers/contact rejects unauthenticated callers with 401 UNAUTHORIZED', async () => {
+      const { req, res } = createMockContext({
+        query: { phone: '+919876543210' },
+      });
+
+      await customerContactRoute(req, res);
+      assert.equal(res.statusCode, 401);
+      assert.equal(res.body.error, 'UNAUTHORIZED');
+      assert.equal(res.body.email, null);
+    });
+
+    it('GET /store/customers/contact with valid S2S resolves registered email for dual-channel OTP', async () => {
+      const { req, res } = createMockContext({
+        headers: { 'x-s2s-auth-token': validS2S },
+        query: { phone: '9876543210' },
+      });
+
+      await customerContactRoute(req, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.exists, true);
+      assert.equal(res.body.email, 'priya@example.com');
+    });
+
+    it('GET /store/customers/contact returns exists: false and email: null for unregistered phone', async () => {
+      const { req, res } = createMockContext({
+        headers: { 'x-s2s-auth-token': validS2S },
+        query: { phone: '+910000000000' },
+      });
+
+      await customerContactRoute(req, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.exists, false);
+      assert.equal(res.body.email, null);
     });
 
     // 11.2 Customer Mutation & Account Takeover Protection

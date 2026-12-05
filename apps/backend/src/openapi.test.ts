@@ -117,8 +117,8 @@ describe('OpenAPI 3.1 Specification & Documentation Suite', () => {
 
       assert.strictEqual(
         operationCount,
-        137,
-        `Expected exactly 137 documented operations (84 custom backend + 48 storefront BFF + 5 Medusa core reference), found ${operationCount}`
+        138,
+        `Expected exactly 138 documented operations (85 custom backend + 48 storefront BFF + 5 Medusa core reference), found ${operationCount}`
       );
     });
 
