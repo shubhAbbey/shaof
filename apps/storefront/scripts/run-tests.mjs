@@ -9587,4 +9587,63 @@ describe('Phase P13: Unified Loading, Skeleton, Empty, Error & Feedback States',
   });
 });
 
+describe('Phase P14: Responsive & Interaction Polish', () => {
+  const baseDir = path.join(__dirname, '..');
+  const globalsCss = fs.readFileSync(path.join(baseDir, 'src/app/globals.css'), 'utf8');
+  const heroSectionTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/hero-section.tsx'),
+    'utf8'
+  );
+  const productCardTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/product-card.tsx'),
+    'utf8'
+  );
+  const scrollerTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/horizontal-item-scroller.tsx'),
+    'utf8'
+  );
+
+  it('enforces prefers-reduced-motion media query and horizontal overflow safety in globals.css', () => {
+    assert.ok(
+      globalsCss.includes('@media (prefers-reduced-motion: reduce)'),
+      'globals.css honors prefers-reduced-motion'
+    );
+    assert.ok(globalsCss.includes('overflow-x: hidden'), 'body suppresses accidental horizontal scrollbars');
+  });
+
+  it('validates portrait-safe image crop, reduced motion guard, and chevron touch targets in HeroSection and ProductCard', () => {
+    assert.ok(
+      heroSectionTsx.includes('object-[50%_20%]'),
+      'Hero frames fashion portrait subjects cleanly without cropping heads'
+    );
+    assert.ok(
+      heroSectionTsx.includes('isReducedMotion'),
+      'HeroCarousel stops auto-rotation and fades smoothly under reduced motion'
+    );
+    assert.ok(
+      heroSectionTsx.includes('h-9 w-9 sm:h-10 sm:w-10'),
+      'Hero carousel edge chevrons meet mobile touch sizing'
+    );
+    assert.ok(
+      productCardTsx.includes('object-top'),
+      'ProductCard anchors portrait apparel photography from top'
+    );
+  });
+
+  it('validates ResizeObserver and ArrowLeft/ArrowRight keyboard support on HorizontalItemScroller', () => {
+    assert.ok(
+      scrollerTsx.includes('ResizeObserver'),
+      'HorizontalItemScroller recalculates scroll overflow on container resize'
+    );
+    assert.ok(
+      scrollerTsx.includes("e.key === 'ArrowLeft'") && scrollerTsx.includes("e.key === 'ArrowRight'"),
+      'HorizontalItemScroller supports keyboard arrow navigation'
+    );
+    assert.ok(
+      scrollerTsx.includes('focus-visible:ring-brand-900'),
+      'HorizontalItemScroller uses canonical brand-900 focus ring'
+    );
+  });
+});
+
 console.log('--- ALL TESTS COMPLETED SUCCESSFULLY ---');

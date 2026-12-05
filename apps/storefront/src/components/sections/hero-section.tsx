@@ -80,7 +80,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
             sizes="(min-width: 1024px) 25vw, 100vw"
             loading="lazy"
             priority={false}
-            className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-105"
           />
           {/* Subtle bottom gradient scrim so title text remains legible over any photo */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
@@ -334,7 +334,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
               aria-label={`Slide ${idx + 1} of ${totalSlides}: ${slideAlt}`}
               aria-hidden={!isCurrent}
               className={cn(
-                'absolute inset-0 transition-opacity duration-1000 ease-in-out',
+                'absolute inset-0',
+                isReducedMotion ? 'transition-none' : 'transition-opacity duration-1000 ease-in-out',
                 isCurrent
                   ? 'opacity-100 z-10 pointer-events-auto'
                   : 'opacity-0 z-0 pointer-events-none'
@@ -353,7 +354,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
                     alt={slideAlt}
                     fill
                     priority={idx === 0}
-                    className="object-cover object-center opacity-100"
+                    className="object-cover object-[50%_20%] opacity-100"
                   />
                 </picture>
               ) : (
@@ -398,9 +399,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
               handlePrev();
             }}
             aria-label="Previous slide"
-            className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 z-30 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/85 hover:bg-white text-gray-900 shadow-md backdrop-blur-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 opacity-90 hover:opacity-100 hover:scale-105 cursor-pointer pointer-events-auto"
+            className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 z-30 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/90 hover:bg-white text-gray-900 shadow-md backdrop-blur-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 opacity-90 hover:opacity-100 hover:scale-105 cursor-pointer pointer-events-auto"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
 
           {/* Floating Right Chevron */}
@@ -411,9 +412,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
               handleNext();
             }}
             aria-label="Next slide"
-            className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-30 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/85 hover:bg-white text-gray-900 shadow-md backdrop-blur-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 opacity-90 hover:opacity-100 hover:scale-105 cursor-pointer pointer-events-auto"
+            className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-30 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/90 hover:bg-white text-gray-900 shadow-md backdrop-blur-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 opacity-90 hover:opacity-100 hover:scale-105 cursor-pointer pointer-events-auto"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
 
           {/* Floating Bottom Center Dots Toolbar */}

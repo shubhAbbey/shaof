@@ -93,3 +93,17 @@
     background-color: #881337;
   }
 }
+
+/* Reduced motion support preserving essential focus & semantic state changes */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
