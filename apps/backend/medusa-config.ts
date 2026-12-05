@@ -32,6 +32,9 @@ export default defineConfig({
     {
       resolve: './src/modules/marketplace',
     },
+    {
+      resolve: './src/modules/analytics',
+    },
   ],
   admin: {
     disable: process.env.MEDUSA_ADMIN_DISABLE === 'true',

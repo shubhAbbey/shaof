@@ -24,8 +24,9 @@ import { ProductCardSkeleton } from '../ui/skeleton';
 import { useSearch } from '../../hooks/use-search';
 import { useRecentSearches } from '../../hooks/use-recent-searches';
 import { StorefrontProduct } from '../../lib/commerce';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
+import { normalizeCategories } from '../../data/navigation';
 import { cn } from '../../lib/utils';
-import { POPULAR_CATEGORIES, TRENDING_SEARCHES } from '../layout/search-bar';
 
 export interface MobileSearchViewProps {
   initialQuery?: string;
@@ -64,6 +65,28 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
 
   const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
     useRecentSearches();
+  const { globalSettings, headerNav } = useStorefrontCms();
+
+  const trendingSearches = React.useMemo(
+    () =>
+      Array.isArray(globalSettings?.trendingSearches)
+        ? globalSettings.trendingSearches.filter(Boolean)
+        : [],
+    [globalSettings?.trendingSearches]
+  );
+
+  const popularCategories = React.useMemo(
+    () =>
+      Array.isArray(headerNav) && headerNav.length > 0
+        ? normalizeCategories(headerNav)
+            .slice(0, 6)
+            .map((c) => ({ name: c.name, href: c.href }))
+        : initialCategories.map((c) => ({
+            name: c.name,
+            href: `/category/${c.handle}`,
+          })),
+    [headerNav, initialCategories]
+  );
 
   // Phase 14 useSearch hook for debounced suggestions & cancellation
   const {
@@ -87,8 +110,17 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
     setIsLoadingProducts(true);
     setError(null);
 
-    // Update URL seamlessly for back/forward navigation & shareability
-    const targetUrl = trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search';
+    // Update URL seamlessly for back/forward navigation & shareability while preserving attribution query params
+    const urlParams = new URLSearchParams(
+      typeof window !== 'undefined' ? window.location.search : ''
+    );
+    if (trimmed) {
+      urlParams.set('q', trimmed);
+    } else {
+      urlParams.delete('q');
+    }
+    const qs = urlParams.toString();
+    const targetUrl = qs ? `/search?${qs}` : '/search';
     window.history.replaceState(null, '', targetUrl);
 
     if (trimmed) {
@@ -338,45 +370,49 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
             </p>
 
             {/* Trending suggestions recovery */}
-            <div className="mt-6 text-left border-t border-gray-100 pt-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wider mb-2.5">
-                <TrendingUp className="h-3.5 w-3.5 text-brand-600" />
-                <span>Trending Searches</span>
+            {trendingSearches.length > 0 && (
+              <div className="mt-6 text-left border-t border-gray-100 pt-4">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wider mb-2.5">
+                  <TrendingUp className="h-3.5 w-3.5 text-brand-600" />
+                  <span>Trending Searches</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {trendingSearches.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => handleSelectTrending(item)}
+                      className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+                    >
+                      <Sparkles className="h-3 w-3 text-brand-500" />
+                      <span>{item}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {TRENDING_SEARCHES.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => handleSelectTrending(item)}
-                    className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                  >
-                    <Sparkles className="h-3 w-3 text-brand-500" />
-                    <span>{item}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            )}
 
             {/* Popular Categories recovery */}
-            <div className="mt-4 text-left border-t border-gray-100 pt-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wider mb-2.5">
-                <FolderTree className="h-3.5 w-3.5 text-brand-600" />
-                <span>Popular Categories</span>
+            {popularCategories.length > 0 && (
+              <div className="mt-4 text-left border-t border-gray-100 pt-4">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wider mb-2.5">
+                  <FolderTree className="h-3.5 w-3.5 text-brand-600" />
+                  <span>Popular Categories</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {popularCategories.map((cat) => (
+                    <Link
+                      key={cat.name}
+                      href={cat.href}
+                      className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs font-semibold text-gray-700 hover:bg-brand-50 hover:border-brand-300 transition-colors"
+                    >
+                      <span>{cat.name}</span>
+                      <ChevronRight className="h-3.5 w-3.5 text-gray-400" />
+                    </Link>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {POPULAR_CATEGORIES.map((cat) => (
-                  <Link
-                    key={cat.name}
-                    href={cat.href}
-                    className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs font-semibold text-gray-700 hover:bg-brand-50 hover:border-brand-300 transition-colors"
-                  >
-                    <span>{cat.name}</span>
-                    <ChevronRight className="h-3.5 w-3.5 text-gray-400" />
-                  </Link>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         )}
 
@@ -469,44 +505,48 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
               </div>
             )}
 
-            <div className={cn('space-y-2.5', recentSearches.length > 0 && 'border-t border-gray-200/80 pt-4')}>
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500">
-                <TrendingUp className="h-4 w-4 text-brand-600" />
-                <span>Trending Searches</span>
+            {trendingSearches.length > 0 && (
+              <div className={cn('space-y-2.5', recentSearches.length > 0 && 'border-t border-gray-200/80 pt-4')}>
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500">
+                  <TrendingUp className="h-4 w-4 text-brand-600" />
+                  <span>Trending Searches</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {trendingSearches.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => handleSelectTrending(item)}
+                      className="inline-flex items-center gap-1 rounded-full bg-white border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+                    >
+                      <Sparkles className="h-3 w-3 text-brand-500" />
+                      <span>{item}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {TRENDING_SEARCHES.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => handleSelectTrending(item)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                  >
-                    <Sparkles className="h-3 w-3 text-brand-500" />
-                    <span>{item}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            )}
 
-            <div className="space-y-2.5 border-t border-gray-200/80 pt-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500">
-                <FolderTree className="h-4 w-4 text-brand-600" />
-                <span>Explore Categories</span>
+            {popularCategories.length > 0 && (
+              <div className="space-y-2.5 border-t border-gray-200/80 pt-4">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500">
+                  <FolderTree className="h-4 w-4 text-brand-600" />
+                  <span>Explore Categories</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {popularCategories.map((cat) => (
+                    <Link
+                      key={cat.name}
+                      href={cat.href}
+                      className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 text-xs font-bold text-gray-700 hover:border-brand-300 hover:bg-brand-50 transition-colors shadow-2xs"
+                    >
+                      <span>{cat.name}</span>
+                      <ChevronRight className="h-4 w-4 text-gray-400" />
+                    </Link>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {POPULAR_CATEGORIES.map((cat) => (
-                  <Link
-                    key={cat.name}
-                    href={cat.href}
-                    className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 text-xs font-bold text-gray-700 hover:border-brand-300 hover:bg-brand-50 transition-colors shadow-2xs"
-                  >
-                    <span>{cat.name}</span>
-                    <ChevronRight className="h-4 w-4 text-gray-400" />
-                  </Link>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         )}
       </div>

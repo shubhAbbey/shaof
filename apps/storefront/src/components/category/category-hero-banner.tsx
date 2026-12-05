@@ -5,48 +5,34 @@ import { cn } from '../../lib/utils';
 
 export interface CategoryHeroBannerProps {
   title: string;
-  categoryHandle: string;
+  categoryHandle?: string;
   description?: string;
   imageUrl?: string;
   itemCount?: number;
 }
 
-const CATEGORY_BANNER_MAP: Record<string, string> = {
-  women: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=85',
-  men: 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1600&q=85',
-  'curve-plus': 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1600&q=85',
-  kids: 'https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=1600&q=85',
-  'home-living': 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1600&q=85',
-  beauty: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1600&q=85',
-  sale: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85',
-};
-
 export const CategoryHeroBanner: React.FC<CategoryHeroBannerProps> = ({
   title,
-  categoryHandle,
   description,
   imageUrl,
   itemCount,
 }) => {
-  const activeImage =
-    imageUrl ||
-    CATEGORY_BANNER_MAP[categoryHandle] ||
-    CATEGORY_BANNER_MAP.women;
-
   return (
-    <div className="relative w-full h-44 sm:h-56 md:h-64 lg:h-72 overflow-hidden bg-gray-900 border-b border-gray-200">
-      {/* Background Lifestyle Image */}
-      <Image
-        src={activeImage}
-        alt={title}
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover object-center brightness-[0.78] transition-transform duration-700 hover:scale-102"
-      />
+    <div className="relative w-full h-44 sm:h-56 md:h-64 lg:h-72 overflow-hidden bg-gradient-to-br from-[#881337] via-brand-900 to-gray-950 border-b border-gray-200">
+      {/* CMS/Category Banner Image when provided */}
+      {imageUrl && (
+        <Image
+          src={imageUrl}
+          alt={title}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center brightness-[0.78] transition-transform duration-700 hover:scale-102"
+        />
+      )}
 
       {/* Subtle Gradient Scrim for Flawless Text Readability */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-transparent" />
 
       {/* Content Container (Left-aligned, crisp typography) */}
       <Container size="xl" className="relative h-full flex flex-col justify-end pb-6 sm:pb-8 md:pb-10">

@@ -72,12 +72,18 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
   }, [product, selectedOptions]);
 
   // Pricing & Availability derivations
+  // A product with zero purchasable variants cannot be added to cart
   const isAvailable = useMemo<boolean>(() => {
-    if (product.variants && product.variants.length > 0) {
-      return selectedVariant ? selectedVariant.inStock : false;
+    if (!product.variants || product.variants.length === 0) {
+      return false;
     }
-    return product.inStock !== false;
-  }, [product, selectedVariant]);
+    return Boolean(
+      selectedVariant &&
+        selectedVariant.id &&
+        !selectedVariant.id.startsWith('prod_') &&
+        selectedVariant.inStock
+    );
+  }, [product.variants, selectedVariant]);
 
   const currentPrice = selectedVariant?.price ?? product.price;
   const currentOriginalPrice = selectedVariant?.originalPrice ?? product.originalPrice;
@@ -154,7 +160,11 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
     setIsAddingToCart(true);
 
     try {
-      const variantId = selectedVariant?.id || product.variants?.[0]?.id || product.id;
+      const variantId = selectedVariant?.id || product.variants?.[0]?.id;
+      if (!variantId || variantId.startsWith('prod_')) {
+        toast.error('No purchasable variant is available for this product.', 'Unavailable');
+        return;
+      }
       const success = await addToCart(variantId, quantity);
 
       if (success) {
@@ -193,7 +203,11 @@ export function usePdpLogic({ product, onAddToCartSuccess }: UsePdpLogicOptions)
     setIsBuyingNow(true);
 
     try {
-      const variantId = selectedVariant?.id || product.variants?.[0]?.id || product.id;
+      const variantId = selectedVariant?.id || product.variants?.[0]?.id;
+      if (!variantId || variantId.startsWith('prod_')) {
+        toast.error('No purchasable variant is available for this product.', 'Unavailable');
+        return;
+      }
       const success = await addToCart(variantId, quantity);
       if (success) {
         toast.info(`Proceeding to bag with ${product.title}.`, 'Added to Bag');

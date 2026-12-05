@@ -2,6 +2,7 @@ export interface NavLinkItem {
   label: string;
   href: string;
   badge?: string;
+  image?: string;
   isNew?: boolean;
   isHot?: boolean;
 }
@@ -25,6 +26,7 @@ export interface NavCategory {
   name: string;
   href: string;
   badge?: string;
+  image?: string;
   groups: NavSubcategoryGroup[];
   featured?: NavFeaturedItem[];
 }

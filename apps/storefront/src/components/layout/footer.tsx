@@ -3,61 +3,26 @@ import Link from 'next/link';
 import { Container } from '../ui/container';
 import { Sparkles, ShieldCheck, RefreshCw, Truck, CreditCard } from 'lucide-react';
 import { getStrapiMediaUrl } from '../../lib/strapi-client';
+import { FooterNewsletterForm, CookiePreferencesTrigger } from '../analytics/footer-newsletter';
 
-import type { CmsFooterNavColumnDto, CmsGlobalSettingsDto } from '@ecom/types';
+import type { CmsFooterNavColumnDto, CmsGlobalSettingsDto, CmsValuePropositionDto } from '@ecom/types';
 
 export interface FooterProps {
   navigation?: CmsFooterNavColumnDto[];
   globalSettings?: CmsGlobalSettingsDto | null;
 }
 
-const DEFAULT_VALUE_PROPS = [
-  { title: 'Free Express Delivery', subtitle: 'On all orders above ₹999 across India', icon: 'truck' },
-  { title: '7-Day Easy Returns', subtitle: 'Doorstep pickup & instant store credit/refund', icon: 'refresh' },
-  { title: 'Cash on Delivery & UPI', subtitle: 'Pay cash or scan QR upon delivery', icon: 'credit-card' },
-  { title: '100% Genuine Products', subtitle: 'Hand-curated premium quality apparel', icon: 'shield' },
-];
-
-const DEFAULT_FOOTER_COLUMNS: CmsFooterNavColumnDto[] = [
-  {
-    title: 'Top Categories',
-    items: [
-      { label: 'Women Ethnic & Western', href: '/category/women' },
-      { label: 'Men Shirts & Denim', href: '/category/men' },
-      { label: 'Curve + Plus', href: '/category/curve-plus' },
-      { label: 'Kids Festive & Casual', href: '/category/kids' },
-      { label: 'Flash Sale (Up to 70% Off)', href: '/sale' },
-    ],
-  },
-  {
-    title: 'Customer Support',
-    items: [
-      { label: 'Track Order', href: '/account/orders' },
-      { label: 'Returns & Refunds', href: '/policies/return-policy' },
-      { label: 'Shipping & Delivery', href: '/policies/shipping-policy' },
-      { label: 'COD Guidelines', href: '/policies/cod-terms' },
-      { label: 'Help Center & FAQs', href: '/pages/help-center' },
-    ],
-  },
-  {
-    title: 'Policies & Legal',
-    items: [
-      { label: 'Privacy Policy', href: '/policies/privacy-policy' },
-      { label: 'Terms of Service', href: '/policies/terms-of-service' },
-      { label: 'Return & Refund Policy', href: '/policies/return-policy' },
-      { label: 'Security & Fraud Protection', href: '/policies/security' },
-    ],
-  },
-];
-
 export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) => {
-  const valueProps = globalSettings?.valuePropositions && Array.isArray(globalSettings.valuePropositions) && globalSettings.valuePropositions.length > 0
-    ? globalSettings.valuePropositions
-    : DEFAULT_VALUE_PROPS;
+  const valueProps: CmsValuePropositionDto[] =
+    globalSettings?.valuePropositions &&
+    Array.isArray(globalSettings.valuePropositions) &&
+    globalSettings.valuePropositions.length > 0
+      ? globalSettings.valuePropositions
+      : [];
 
   const columns: CmsFooterNavColumnDto[] = React.useMemo(() => {
     if (!navigation || !Array.isArray(navigation) || navigation.length === 0) {
-      return DEFAULT_FOOTER_COLUMNS;
+      return [];
     }
 
     // Check if navigation contains structured columns with an items array
@@ -81,11 +46,10 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
       }));
 
     if (flatLinks.length === 0) {
-      return DEFAULT_FOOTER_COLUMNS;
+      return [];
     }
 
     return [
-      ...DEFAULT_FOOTER_COLUMNS.slice(0, 2),
       {
         title: 'Quick Links',
         items: flatLinks,
@@ -93,8 +57,7 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
     ];
   }, [navigation]);
 
-  const aboutText = globalSettings?.footerAboutText ||
-    "India's premier modern fashion destination offering curated ethnic wear, contemporary western silhouettes, plus size fits, and artisanal textiles with seamless checkout and pan-India express delivery.";
+  const aboutText = globalSettings?.footerAboutText?.trim() || '';
 
   const siteName = globalSettings?.siteName || 'Ateevra';
   const siteTagline = globalSettings?.siteTagline || 'Made For Your Vibe';
@@ -130,25 +93,27 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
   };
 
   return (
-    <footer className="border-t border-gray-200 bg-white pt-12 pb-8 text-gray-700">
-      {/* 1. Value Proposition Strip */}
-      <div className="border-b border-gray-100 pb-10">
-        <Container size="xl">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-center sm:text-left">
-            {valueProps.map((prop, idx) => (
-              <div key={prop.title} className="flex flex-col md:flex-row items-center gap-3">
-                <div className={`h-12 w-12 rounded-xl ${getIconContainerStyle(idx)} flex items-center justify-center shrink-0`}>
-                  {renderIcon(prop.icon)}
+    <footer className="hidden lg:block border-t border-gray-200 bg-white pt-12 pb-8 text-gray-700">
+      {/* 1. Value Proposition Strip (CMS-driven) */}
+      {valueProps.length > 0 && (
+        <div className="border-b border-gray-100 pb-10">
+          <Container size="xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-center sm:text-left">
+              {valueProps.map((prop, idx) => (
+                <div key={prop.title} className="flex flex-col md:flex-row items-center gap-3">
+                  <div className={`h-12 w-12 rounded-xl ${getIconContainerStyle(idx)} flex items-center justify-center shrink-0`}>
+                    {renderIcon(prop.icon)}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-900">{prop.title}</h4>
+                    <p className="text-xs text-gray-500">{prop.subtitle}</p>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-sm font-bold text-gray-900">{prop.title}</h4>
-                  <p className="text-xs text-gray-500">{prop.subtitle}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </div>
+              ))}
+            </div>
+          </Container>
+        </div>
+      )}
 
       {/* 2. Main Navigation Links */}
       <Container size="xl" className="py-12">
@@ -166,26 +131,12 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
                 {siteTagline}
               </span>
             </Link>
-            <p className="text-xs text-gray-500 leading-relaxed max-w-sm">
-              {aboutText}
-            </p>
-            <div className="pt-2">
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Stay updated with exclusive offers:</p>
-              <div className="flex max-w-sm">
-                <input
-                  type="email"
-                  placeholder="Enter your email"
-                  aria-label="Email for newsletter"
-                  className="h-9 w-full rounded-l-md border border-gray-300 px-3 text-xs focus:border-brand-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  className="h-9 rounded-r-md bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
-                >
-                  Subscribe
-                </button>
-              </div>
-            </div>
+            {aboutText && (
+              <p className="text-xs text-gray-500 leading-relaxed max-w-sm">
+                {aboutText}
+              </p>
+            )}
+            <FooterNewsletterForm />
           </div>
 
           {/* Dynamic Link Columns from Strapi */}
@@ -212,7 +163,10 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
       {/* 3. Bottom Copyright & Payment Badges */}
       <div className="border-t border-gray-100 pt-6">
         <Container size="xl" className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400 text-center sm:text-left">
-          <p>© {currentYear} {siteName}. All rights reserved.</p>
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <p>© {currentYear} {siteName}. All rights reserved.</p>
+            <CookiePreferencesTrigger />
+          </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3">
             <span className="font-semibold text-gray-500 text-center">100% Secure Payments:</span>
             <div className="flex flex-wrap justify-center gap-1.5 text-[10px] font-bold text-gray-600">

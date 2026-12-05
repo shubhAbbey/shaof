@@ -1238,6 +1238,40 @@ describe('M2-06: Merchant Authentication & Onboarding Suite', () => {
     let redisAdapter: RedisMerchantAuthStorageAdapter;
     let directPool: Pool;
 
+    const cleanupScopedPgFixtures = async () => {
+      try {
+        const testHandles = [
+          'jaipur-crafts-%',
+          'restart-store-%',
+          'cluster-crafts-%',
+          'pwreset-store-%',
+          'handle-%',
+          'dup-handle-%',
+          'rollback-test-%',
+        ];
+        const testEmails = [
+          'craft_%@jaipur.in',
+          'restart_%@store.in',
+          'cluster_%@handicrafts.in',
+          'pwreset_%@store.in',
+          'concurrent_dup_%@store.in',
+          'email_a_%@store.in',
+          'email_b_%@store.in',
+          'rollback_test_%@store.in',
+        ];
+        await directPool.query(
+          `DELETE FROM merchant_member WHERE merchant_id IN (SELECT id FROM merchant WHERE handle LIKE ANY($1))`,
+          [testHandles]
+        );
+        await directPool.query(`DELETE FROM merchant WHERE handle LIKE ANY($1)`, [testHandles]);
+        await directPool.query(`DELETE FROM provider_identity WHERE entity_id LIKE ANY($1)`, [testEmails]);
+        await directPool.query(
+          `DELETE FROM auth_identity WHERE id NOT IN (SELECT auth_identity_id FROM provider_identity WHERE auth_identity_id IS NOT NULL) AND (app_metadata->>'actor_type') = 'merchant_user'`
+        );
+        await directPool.query(`DELETE FROM "user" WHERE email LIKE ANY($1)`, [testEmails]);
+      } catch {}
+    };
+
     before(async () => {
       directPool = new Pool({
         connectionString:
@@ -1248,9 +1282,7 @@ describe('M2-06: Merchant Authentication & Onboarding Suite', () => {
     });
 
     after(async () => {
-      try {
-        await pgStore.clear();
-      } catch {}
+      await cleanupScopedPgFixtures();
       try {
         await directPool.end();
       } catch {}
@@ -1260,16 +1292,17 @@ describe('M2-06: Merchant Authentication & Onboarding Suite', () => {
     });
 
     beforeEach(async () => {
+      MerchantAuthEngine.setIdentityStore(memoryIdentityStore);
+      MerchantAuthEngine.setAdapter(memoryAdapter);
+      await MerchantAuthEngine.resetForTesting();
+      await cleanupScopedPgFixtures();
       redisAdapter = new RedisMerchantAuthStorageAdapter();
       MerchantAuthEngine.setIdentityStore(pgStore);
       MerchantAuthEngine.setAdapter(redisAdapter);
-      await MerchantAuthEngine.resetForTesting();
     });
 
     afterEach(async () => {
-      try {
-        await pgStore.clear();
-      } catch {}
+      await cleanupScopedPgFixtures();
       try {
         await redisAdapter.close();
       } catch {}

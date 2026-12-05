@@ -1373,6 +1373,15 @@ describe('M2-07: User, Role and Permission Management Test Suite', () => {
 
     after(async () => {
       try {
+        await directPool.query(`DELETE FROM merchant_member WHERE merchant_id IN (SELECT id FROM merchant WHERE handle LIKE 'pghandle-%')`);
+        await directPool.query(`DELETE FROM merchant WHERE handle LIKE 'pghandle-%'`);
+        await directPool.query(`DELETE FROM provider_identity WHERE entity_id LIKE '%@pgstore.in'`);
+        await directPool.query(
+          `DELETE FROM auth_identity WHERE id NOT IN (SELECT auth_identity_id FROM provider_identity WHERE auth_identity_id IS NOT NULL) AND (app_metadata->>'actor_type') = 'merchant_user'`
+        );
+        await directPool.query(`DELETE FROM "user" WHERE email LIKE '%@pgstore.in'`);
+      } catch {}
+      try {
         await directPool.end();
       } catch {}
       try {

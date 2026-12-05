@@ -161,8 +161,6 @@ export const AddressDrawer: React.FC = () => {
     e.preventDefault();
     if (!validateForm() || isMutating) return;
 
-    console.log("fullName: " + fullName + ", mobile: " + mobile + ", addressLine1: " + addressLine1 + ", addressLine2: " + addressLine2 + ", landmark: " + landmark + ", city: " + city + ", state: " + state + ", pincode: " + pincode + ", addressType: " + addressType + ", isDefault: " + isDefault);
-
     const payload = {
       fullName: fullName.trim(),
       mobile: mobile.trim(),
@@ -176,8 +174,6 @@ export const AddressDrawer: React.FC = () => {
       addressType,
       isDefault,
     };
-
-    console.log("payload: ", payload)
 
     if (drawerMode === 'edit' && editingAddress?.id) {
       await editAddress(editingAddress.id, payload);
@@ -258,7 +254,7 @@ export const AddressDrawer: React.FC = () => {
     return (
       <div className="flex items-center justify-between w-full pr-6">
         <div className="flex items-center gap-2">
-          <MapPin className="h-5 w-5 text-brand-600 shrink-0" />
+          <MapPin className="h-5 w-5 text-semantic-primary shrink-0" />
           <h2 id="drawer-title" className="text-base sm:text-lg font-bold text-gray-900">
             Delivery Addresses {addresses.length > 0 && <span className="text-sm font-normal text-gray-500">({addresses.length})</span>}
           </h2>
@@ -267,7 +263,7 @@ export const AddressDrawer: React.FC = () => {
           type="button"
           data-testid="address-drawer-add-btn"
           onClick={() => setDrawerMode('add')}
-          className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-brand-50 transition-colors"
+          className="text-xs font-bold text-semantic-primary hover:text-brand-900 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-brand-50 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add New</span>
@@ -288,7 +284,7 @@ export const AddressDrawer: React.FC = () => {
       <div className="space-y-4">
         {/* Error Banner */}
         {error && (
-          <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 text-red-800 text-xs border border-red-100">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-800 text-xs border border-red-100" role="alert">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
             <span className="flex-1 font-medium">{error}</span>
             <button type="button" onClick={clearError} className="font-bold text-red-700 hover:underline">
@@ -300,7 +296,7 @@ export const AddressDrawer: React.FC = () => {
         {/* 1. Loading State */}
         {isLoading ? (
           <div className="py-16 flex flex-col items-center justify-center space-y-3">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+            <Loader2 className="h-8 w-8 animate-spin text-semantic-primary" />
             <p className="text-xs text-gray-400 font-medium">Loading saved addresses...</p>
           </div>
         ) : drawerMode === 'list' ? (
@@ -308,7 +304,7 @@ export const AddressDrawer: React.FC = () => {
           addresses.length === 0 ? (
             /* Empty State */
             <div data-testid="address-empty-state" className="py-12 px-4 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="h-20 w-20 rounded-full bg-brand-50 flex items-center justify-center text-brand-600">
+              <div className="h-20 w-20 rounded-full bg-brand-50 flex items-center justify-center text-semantic-primary">
                 <MapPin className="h-10 w-10 stroke-[1.5]" />
               </div>
               <div className="space-y-1">
@@ -343,9 +339,9 @@ export const AddressDrawer: React.FC = () => {
                       data-testid={`address-card-${address.id}`}
                       onClick={() => selectAddress(address)}
                       className={cn(
-                        'relative p-4 rounded-2xl border transition-all cursor-pointer text-left',
+                        'relative p-4 rounded-lg border transition-all cursor-pointer text-left',
                         isSelected
-                          ? 'border-brand-600 bg-brand-50/20 ring-1 ring-brand-600 shadow-xs'
+                          ? 'border-semantic-primary bg-brand-50/20 ring-1 ring-semantic-primary shadow-xs'
                           : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-2xs'
                       )}
                     >
@@ -356,7 +352,7 @@ export const AddressDrawer: React.FC = () => {
                             className={cn(
                               'h-5 w-5 rounded-full flex items-center justify-center border transition-colors',
                               isSelected
-                                ? 'bg-brand-600 border-brand-600 text-white'
+                                ? 'bg-semantic-primary border-semantic-primary text-white'
                                 : 'border-gray-300 bg-white'
                             )}
                           >
@@ -409,7 +405,7 @@ export const AddressDrawer: React.FC = () => {
                             setDrawerMode('edit', address);
                           }}
                           disabled={isMutating}
-                          className="text-xs font-semibold text-gray-600 hover:text-brand-600 flex items-center gap-1 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                          className="text-xs font-semibold text-gray-600 hover:text-semantic-primary flex items-center gap-1 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                           <span>Edit</span>
@@ -441,7 +437,7 @@ export const AddressDrawer: React.FC = () => {
                 size="md"
                 onClick={() => setDrawerMode('add')}
                 leftIcon={<Plus className="h-4 w-4" />}
-                className="w-full mt-4 font-bold border-dashed border-gray-300 hover:border-brand-500 hover:text-brand-600"
+                className="w-full mt-4 font-bold border-dashed border-gray-300 hover:border-semantic-primary hover:text-semantic-primary rounded-lg"
               >
                 + Add Another Address
               </Button>
@@ -459,6 +455,7 @@ export const AddressDrawer: React.FC = () => {
                 id="address-fullname"
                 data-testid="input-fullname"
                 type="text"
+                autoComplete="name"
                 placeholder="e.g. Priya Sharma"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -472,13 +469,15 @@ export const AddressDrawer: React.FC = () => {
                 Mobile Number (10 digits) <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">
+                <span className="absolute left-3 top-3 text-xs font-bold text-gray-400 z-10 pointer-events-none">
                   +91
                 </span>
                 <Input
                   id="address-mobile"
                   data-testid="input-mobile"
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   maxLength={10}
                   placeholder="9876543210"
                   value={mobile}
@@ -498,6 +497,7 @@ export const AddressDrawer: React.FC = () => {
                 id="address-line1"
                 data-testid="input-addressline1"
                 type="text"
+                autoComplete="address-line1"
                 placeholder="e.g. Flat 402, Green Valley Apartments"
                 value={addressLine1}
                 onChange={(e) => setAddressLine1(e.target.value)}
@@ -514,6 +514,7 @@ export const AddressDrawer: React.FC = () => {
                 id="address-line2"
                 data-testid="input-addressline2"
                 type="text"
+                autoComplete="address-line2"
                 placeholder="e.g. Koramangala 4th Block"
                 value={addressLine2}
                 onChange={(e) => setAddressLine2(e.target.value)}
@@ -529,14 +530,15 @@ export const AddressDrawer: React.FC = () => {
                 id="address-landmark"
                 data-testid="input-landmark"
                 type="text"
+                autoComplete="off"
                 placeholder="e.g. Near Sony Signal / Opposite Central Mall"
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
               />
             </div>
 
-            {/* City & PIN Code */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* City & PIN Code (Single column on mobile, 2 columns on sm+) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="address-city" className="block text-xs font-bold text-gray-900 mb-1">
                   City <span className="text-red-500">*</span>
@@ -545,6 +547,7 @@ export const AddressDrawer: React.FC = () => {
                   id="address-city"
                   data-testid="input-city"
                   type="text"
+                  autoComplete="address-level2"
                   placeholder="e.g. Bengaluru"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -560,6 +563,8 @@ export const AddressDrawer: React.FC = () => {
                   id="address-pincode"
                   data-testid="input-pincode"
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
                   maxLength={6}
                   placeholder="560034"
                   value={pincode}
@@ -577,9 +582,11 @@ export const AddressDrawer: React.FC = () => {
               <select
                 id="address-state"
                 data-testid="select-state"
+                autoComplete="address-level1"
+                aria-invalid={Boolean(formErrors.state)}
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-semantic-primary focus:outline-none focus:ring-1 focus:ring-semantic-primary"
               >
                 {INDIAN_STATES.map((st) => (
                   <option key={st} value={st}>
@@ -587,7 +594,7 @@ export const AddressDrawer: React.FC = () => {
                   </option>
                 ))}
               </select>
-              {formErrors.state && <p className="text-xs text-red-500 mt-1">{formErrors.state}</p>}
+              {formErrors.state && <p className="text-xs text-red-600 mt-1" role="alert">{formErrors.state}</p>}
             </div>
 
             {/* Address Type Selector */}
@@ -601,9 +608,9 @@ export const AddressDrawer: React.FC = () => {
                     data-testid={`address-type-${type}`}
                     onClick={() => setAddressType(type)}
                     className={cn(
-                      'py-2 px-3 rounded-xl border text-xs font-bold capitalize flex items-center justify-center gap-1.5 transition-all',
+                      'py-2 px-3 rounded-lg border text-xs font-bold capitalize flex items-center justify-center gap-1.5 transition-all',
                       addressType === type
-                        ? 'border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600'
+                        ? 'border-semantic-primary bg-brand-50 text-brand-900 ring-1 ring-semantic-primary'
                         : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
                     )}
                   >
@@ -662,7 +669,7 @@ export const AddressDrawer: React.FC = () => {
 
         {/* Security / Quality Footer */}
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 pt-4 border-t border-gray-100">
-          <ShieldCheck className="h-3.5 w-3.5 text-brand-600" />
+          <ShieldCheck className="h-3.5 w-3.5 text-semantic-primary" />
           <span>Encrypted and securely stored with Medusa Commerce</span>
         </div>
       </div>

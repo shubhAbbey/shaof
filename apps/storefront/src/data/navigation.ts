@@ -371,6 +371,7 @@ export function normalizeCategoryNavItem(item: any): NavCategory {
     name: item.name || item.label || item.title || fallback?.name || handle,
     href: item.href || item.url || fallback?.href || `/category/${handle}`,
     badge: item.badge || fallback?.badge,
+    image: item.image || fallback?.image,
     groups:
       Array.isArray(item.groups) && item.groups.length > 0 ? item.groups : fallback?.groups || [],
     featured:

@@ -10,11 +10,14 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Drawer } from '../ui/drawer';
 import { EmptyState } from '../ui/empty-state';
+import { ErrorState } from '../ui/error-state';
 import { MobileBackButton } from '../ui/mobile-back-button';
 import { ProductCard } from '../sections/product-card';
 import { ProductCardSkeleton } from '../ui/skeleton';
 import { PlpFiltersPanel, type ActiveFilters } from './plp-filters-panel';
+import { AsyncRequestError, fetchWithTimeout, isRetryableHttpStatus } from '../../lib/async-fetch';
 import type { StorefrontProduct, ProductFacets } from '../../lib/commerce';
+import { useAnalytics } from '../../context/analytics-context';
 
 export interface BreadcrumbItem {
   label: string;
@@ -40,6 +43,7 @@ export interface InteractivePlpViewProps {
   };
   emptyTitle?: string;
   emptyDescription?: string;
+  headingLevel?: 1 | 2;
 }
 
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
@@ -64,6 +68,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
   contextParams = {},
   emptyTitle = 'No Products Found',
   emptyDescription = 'We currently do not have items matching your selection. Try clearing some filters to explore more styles.',
+  headingLevel = 1,
 }) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -109,12 +114,38 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { trackEvent } = useAnalytics();
+  const trackedListKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!products || products.length === 0) return;
+    const listId = contextParams.categoryHandle || contextParams.collectionHandle || contextParams.brand || (contextParams.q ? 'search' : 'plp');
+    const listKey = `${listId}:${products.slice(0, 5).map((p) => p.id).join(',')}`;
+    if (trackedListKeyRef.current === listKey) return;
+    trackedListKeyRef.current = listKey;
+    trackEvent('view_item_list', {
+      categoryHandle: contextParams.categoryHandle || contextParams.collectionHandle || null,
+      gaParams: {
+        item_list_id: listId,
+        item_list_name: title,
+        items: products.slice(0, 20).map((p, idx) => ({
+          item_id: p.id,
+          item_name: p.title,
+          item_brand: p.brand || undefined,
+          price: Number(p.price || 0),
+          index: idx,
+        })),
+      },
+    });
+  }, [products, title, contextParams.categoryHandle, contextParams.collectionHandle, contextParams.brand, contextParams.q, trackEvent]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [filterError, setFilterError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const observerTargetRef = useRef<HTMLDivElement>(null);
   const isInitialMount = useRef(true);
   const activeFetchRequestIdRef = useRef<number>(0);
+  const filterAbortControllerRef = useRef<AbortController | null>(null);
 
   // Synchronize internal state when server props or query change
   useEffect(() => {
@@ -142,7 +173,23 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
   // Sync state with URL
   const syncUrlParams = useCallback(
     (filters: ActiveFilters, currentSort: SortOption) => {
-      const params = new URLSearchParams();
+      const managedKeys = [
+        'q',
+        'brands',
+        'sizes',
+        'colors',
+        'price_min',
+        'price_max',
+        'in_stock',
+        'sale',
+        'sort',
+      ];
+      const params = new URLSearchParams(
+        typeof window !== 'undefined' ? window.location.search : ''
+      );
+      for (const k of managedKeys) {
+        params.delete(k);
+      }
 
       if (contextParams.q) {
         params.set('q', contextParams.q);
@@ -179,11 +226,18 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
     [pathname, contextParams.onSaleOnly, contextParams.q]
   );
 
-  // Fetch filtered products
+  // Fetch filtered products with stale-response cancellation and timeout recovery
   const fetchFilteredProducts = useCallback(
     async (filters: ActiveFilters, currentSort: SortOption) => {
+      if (filterAbortControllerRef.current) {
+        filterAbortControllerRef.current.abort();
+      }
+      const abortController = new AbortController();
+      filterAbortControllerRef.current = abortController;
+
       const requestId = ++activeFetchRequestIdRef.current;
       setIsLoading(true);
+      setFilterError(null);
       setLoadMoreError(null);
 
       try {
@@ -205,11 +259,18 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
         if (filters.inStock) query.set('in_stock', 'true');
         if (filters.onSaleOnly || contextParams.onSaleOnly) query.set('sale', 'true');
 
-        const res = await fetch(`/api/products?${query.toString()}`);
-        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+        const res = await fetchWithTimeout(`/api/products?${query.toString()}`, {
+          signal: abortController.signal,
+        });
+        if (!res.ok) {
+          throw new AsyncRequestError(`Unable to load products (HTTP ${res.status}).`, {
+            status: res.status,
+            retryable: isRetryableHttpStatus(res.status),
+          });
+        }
 
         const data = await res.json();
-        if (requestId === activeFetchRequestIdRef.current) {
+        if (requestId === activeFetchRequestIdRef.current && !abortController.signal.aborted) {
           setProducts(data.products || []);
           setTotalCount(data.totalCount || 0);
           setHasMore(Boolean(data.hasMore));
@@ -219,8 +280,18 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
           }
         }
       } catch (err: any) {
+        if (err?.name === 'AbortError' && !err?.isTimeout) {
+          return;
+        }
         if (requestId === activeFetchRequestIdRef.current) {
           console.error('Error loading filtered products:', err);
+          setFilterError({
+            message:
+              err instanceof AsyncRequestError
+                ? err.message
+                : 'Unable to update products right now. Please try again.',
+            retryable: err instanceof AsyncRequestError ? err.retryable : true,
+          });
         }
       } finally {
         if (requestId === activeFetchRequestIdRef.current) {
@@ -257,7 +328,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
       if (activeFilters.inStock) query.set('in_stock', 'true');
       if (activeFilters.onSaleOnly || contextParams.onSaleOnly) query.set('sale', 'true');
 
-      const res = await fetch(`/api/products?${query.toString()}`);
+      const res = await fetchWithTimeout(`/api/products?${query.toString()}`);
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
 
       const data = await res.json();
@@ -416,7 +487,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
                   <span>{badge}</span>
                 </div>
               )}
-              <Heading level={1} className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight">
+              <Heading level={headingLevel} className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight">
                 {title}
               </Heading>
               {subtitle && (
@@ -601,13 +672,36 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
           </aside>
 
           {/* Product Grid Area */}
-          <main className="lg:col-span-3">
+          <div className="lg:col-span-3">
+            {/* Accessible status announcement for screen readers */}
+            <div className="sr-only" role="status" aria-live="polite">
+              {isLoading
+                ? 'Updating product results...'
+                : filterError
+                ? filterError.message
+                : `Showing ${products.length} of ${totalCount} styles`}
+            </div>
+
             {isLoading ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-y-5 justify-center">
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading products"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-y-5 justify-center"
+              >
                 {Array.from({ length: 10 }).map((_, i) => (
                   <ProductCardSkeleton key={i} />
                 ))}
               </div>
+            ) : filterError ? (
+              <ErrorState
+                title="Unable to Load Products"
+                message={filterError.message}
+                retryable={filterError.retryable}
+                onRetry={() => fetchFilteredProducts(activeFilters, sort)}
+                actionText="Reset Filters"
+                actionHref={pathname || '/products'}
+              />
             ) : products.length === 0 ? (
               <EmptyState
                 icon={<PackageOpen className="h-8 w-8 text-gray-400" />}
@@ -678,7 +772,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
                 <div ref={observerTargetRef} className="h-10 w-full" aria-hidden="true" />
               </>
             )}
-          </main>
+          </div>
         </div>
 
         {/* 6. Mobile Filter Drawer */}

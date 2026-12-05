@@ -4,6 +4,7 @@ import { MedusaCartService } from '../cart/medusa-cart-service';
 import { AddressService } from '../addresses/address-service';
 import { SessionService } from '../auth/session-service';
 import { getRedisClient } from '../auth/redis-client';
+import { forwardOrderConversionNonBlocking } from '../analytics/server-analytics';
 import type {
   CartDto,
   OrderDto,
@@ -512,7 +513,13 @@ export class CheckoutService {
       orderId?: string;
       isCod?: boolean;
     },
-    customerId?: string
+    customerId?: string,
+    analyticsCtx?: {
+      visitorId?: string | null;
+      sessionId?: string | null;
+      gaClientId?: string | null;
+      gaSessionId?: string | null;
+    }
   ): Promise<CompleteCheckoutResult> {
     if (!cartId) {
       throw new Error('Cart ID is required to complete checkout');
@@ -680,6 +687,31 @@ export class CheckoutService {
           // non-blocking
         }
       }
+
+      // 9. Non-blocking authoritative conversion attribution & durable GA4 outbox queueing
+      forwardOrderConversionNonBlocking({
+        orderId: orderDto.id,
+        orderSource: medusaOrder?.id ? 'medusa' : 'bff_redis',
+        cartId,
+        customerId: orderDto.customerId !== 'guest' ? orderDto.customerId : customerId || null,
+        visitorId: analyticsCtx?.visitorId || null,
+        sessionId: analyticsCtx?.sessionId || null,
+        gaClientId: analyticsCtx?.gaClientId || null,
+        gaSessionId: analyticsCtx?.gaSessionId || null,
+        paymentProvider: isCod ? 'system_manual' : 'razorpay',
+        paymentStatus: orderDto.paymentStatus,
+        conversionStatus: isCod ? 'cod_confirmed' : 'paid',
+        revenueInr: Number(orderDto.summary.total || 0),
+        shippingInr: Number(orderDto.summary.shippingTotal || 0),
+        taxInr: Number(orderDto.summary.taxTotal || 0),
+        items: items.map((it) => ({
+          productId: it.productId || it.variantId || it.id,
+          variantId: it.variantId,
+          title: it.title,
+          priceInr: Number(it.unitPrice || 0),
+          quantity: Number(it.quantity || 1),
+        })),
+      });
 
       return {
         success: true,

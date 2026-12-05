@@ -1,72 +1,21 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import type { CmsCategoryTilesSection, CmsCategoryItemDto } from '@ecom/types';
+import type { CmsCategoryTilesSection } from '@ecom/types';
 import { Container } from '../ui/container';
 import { Heading, Text } from '../ui/typography';
 import { getStrapiMediaUrl } from '../../lib/strapi-client';
 import { Sparkles } from 'lucide-react';
-
-const DEFAULT_CATEGORY_TILES: (CmsCategoryItemDto & { fallbackImage?: string })[] = [
-  {
-    title: 'Kurta Sets',
-    categoryHandle: 'women-kurta-sets',
-    link: '/category/women',
-    fallbackImage: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Sarees',
-    categoryHandle: 'women-sarees',
-    link: '/category/women',
-    fallbackImage: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Western Tops',
-    categoryHandle: 'women-tops',
-    link: '/category/women',
-    fallbackImage: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Dresses',
-    categoryHandle: 'women-dresses',
-    link: '/category/women',
-    fallbackImage: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Men Shirts',
-    categoryHandle: 'men-shirts',
-    link: '/category/men',
-    fallbackImage: 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Curve + Plus',
-    categoryHandle: 'curve-plus',
-    link: '/category/curve-plus',
-    fallbackImage: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Co-ords',
-    categoryHandle: 'co-ords',
-    link: '/category/women',
-    fallbackImage: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    title: 'Festive Wear',
-    categoryHandle: 'festive-wear',
-    link: '/category/women',
-    fallbackImage: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=400&q=80',
-  },
-];
 
 export interface CategoryTilesSectionProps {
   section: CmsCategoryTilesSection;
 }
 
 export const CategoryTilesSection: React.FC<CategoryTilesSectionProps> = ({ section }) => {
-  const items = section.items && section.items.length > 0 ? section.items : DEFAULT_CATEGORY_TILES;
+  const items = Array.isArray(section.items) ? section.items : [];
   const layout = section.layout || 'circular_rail';
 
-  if (!items || items.length === 0) {
+  if (items.length === 0) {
     return null;
   }
 
@@ -96,11 +45,7 @@ export const CategoryTilesSection: React.FC<CategoryTilesSectionProps> = ({ sect
           /* Circular Category Rail: left-aligned, bigger circular avatars, horizontal snap-scroll */
           <div className="flex items-center gap-4 sm:gap-6 lg:gap-8 overflow-x-auto no-scrollbar snap-x snap-mandatory py-2 px-1 justify-start">
             {items.map((cat, idx) => {
-              const cmsImgUrl = getStrapiMediaUrl(cat.image?.url);
-              const fallbackUrl =
-                (cat as any).fallbackImage ||
-                DEFAULT_CATEGORY_TILES[idx % DEFAULT_CATEGORY_TILES.length]?.fallbackImage;
-              const imgUrl = cmsImgUrl || fallbackUrl;
+              const imgUrl = getStrapiMediaUrl(cat.image?.url);
 
               return (
                 <Link
@@ -134,11 +79,7 @@ export const CategoryTilesSection: React.FC<CategoryTilesSectionProps> = ({ sect
           /* Standard Grid fallback */
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5 sm:gap-3.5">
             {items.map((cat, idx) => {
-              const cmsImgUrl = getStrapiMediaUrl(cat.image?.url);
-              const fallbackUrl =
-                (cat as any).fallbackImage ||
-                DEFAULT_CATEGORY_TILES[idx % DEFAULT_CATEGORY_TILES.length]?.fallbackImage;
-              const imgUrl = cmsImgUrl || fallbackUrl;
+              const imgUrl = getStrapiMediaUrl(cat.image?.url);
 
               return (
                 <Link

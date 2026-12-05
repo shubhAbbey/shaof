@@ -116,7 +116,13 @@ export interface FetchPlpResult {
   facets: ProductFacets;
 }
 
+import * as React from 'react';
 import { config } from '../config';
+
+const requestCache =
+  typeof (React as any).cache === 'function'
+    ? ((React as any).cache as <T extends (...args: any[]) => any>(fn: T) => T)
+    : <T extends (...args: any[]) => any>(fn: T): T => fn;
 
 const MEDUSA_BACKEND_URL = config.medusa.baseUrl;
 const PUBLISHABLE_KEY = config.medusa.publishableKey;
@@ -148,7 +154,7 @@ const commerceInFlight = new Map<string, Promise<any>>();
 /**
  * Resolves a product category by its unique URL handle from Medusa v2 Store API.
  */
-export async function fetchCategoryByHandle(handle: string): Promise<CategoryContext | null> {
+export const fetchCategoryByHandle = requestCache(async (handle: string): Promise<CategoryContext | null> => {
   const cacheKey = `cat:${handle}`;
   const existing = commerceInFlight.get(cacheKey);
   if (existing) return existing;
@@ -187,12 +193,12 @@ export async function fetchCategoryByHandle(handle: string): Promise<CategoryCon
 
   commerceInFlight.set(cacheKey, promise);
   return promise;
-}
+});
 
 /**
  * Resolves a product collection by its unique URL handle from Medusa v2 Store API.
  */
-export async function fetchCollectionByHandle(handle: string): Promise<CollectionContext | null> {
+export const fetchCollectionByHandle = requestCache(async (handle: string): Promise<CollectionContext | null> => {
   const cacheKey = `col:${handle}`;
   const existing = commerceInFlight.get(cacheKey);
   if (existing) return existing;
@@ -231,7 +237,7 @@ export async function fetchCollectionByHandle(handle: string): Promise<Collectio
 
   commerceInFlight.set(cacheKey, promise);
   return promise;
-}
+});
 
 /**
  * Helper to map raw Medusa product entity to unified StorefrontProduct DTO.
@@ -258,8 +264,15 @@ function mapMedusaProductToStorefront(p: any): StorefrontProduct {
 
   const isNew = Boolean(p.metadata?.is_new);
   const isHot = Boolean(p.metadata?.is_hot);
-  const variantsCount = p.variants?.length || 1;
+  const variantsList = Array.isArray(p.variants) ? p.variants : [];
+  const variantsCount = variantsList.length;
   const hasMultipleVariants = variantsCount > 1;
+  const hasInStockVariant = variantsList.some((v: any) =>
+    v.manage_inventory
+      ? (v.inventory_quantity !== undefined ? v.inventory_quantity > 0 : true) ||
+        v.allow_backorder === true
+      : true
+  );
 
   // Extract all sizes and colors across options and variants
   const sizesSet = new Set<string>();
@@ -308,7 +321,7 @@ function mapMedusaProductToStorefront(p: any): StorefrontProduct {
     discountPercentage,
     isNew,
     isHot,
-    inStock: true,
+    inStock: hasInStockVariant,
     hasMultipleVariants,
     variantsCount,
     sizes: Array.from(sizesSet),
@@ -358,9 +371,10 @@ export async function fetchCommerceProducts(
     }
   }
 
+  const needsClientSideFilter = Boolean(brand || onSaleOnly);
   const queryParams = new URLSearchParams({
-    limit: limit.toString(),
-    offset: offset.toString(),
+    limit: (needsClientSideFilter ? Math.max(limit, 100) : limit).toString(),
+    offset: (needsClientSideFilter ? 0 : offset).toString(),
     fields: '*variants.prices,*categories,*collection,+metadata,*tags,*options.values',
   });
 
@@ -411,7 +425,7 @@ export async function fetchCommerceProducts(
       );
     }
 
-    return mappedProducts;
+    return needsClientSideFilter ? mappedProducts.slice(0, limit) : mappedProducts;
   } catch (err) {
     console.error('Error fetching commerce products:', err);
     return [];
@@ -700,69 +714,6 @@ export function mapMedusaProductToDetail(p: any): ProductDetail {
     }
   }
 
-  // Ensure multi-angle gallery views for rich PDP / Mini-PDP presentation when backend only has a single thumbnail
-  if (rawImages.length <= 1) {
-    const handleOrCategory = `${p.handle || ''} ${p.categories?.[0]?.handle || ''} ${p.title || ''}`.toLowerCase();
-    let complementaryAngles: string[] = [];
-
-    if (handleOrCategory.includes('saree') || handleOrCategory.includes('silk')) {
-      complementaryAngles = [
-        'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1610030469884-633ff53907c0?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
-      ];
-    } else if (
-      handleOrCategory.includes('kurti') ||
-      handleOrCategory.includes('kurta') ||
-      handleOrCategory.includes('anarkali') ||
-      handleOrCategory.includes('suit')
-    ) {
-      complementaryAngles = [
-        'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=80',
-      ];
-    } else if (
-      handleOrCategory.includes('dress') ||
-      handleOrCategory.includes('gown') ||
-      handleOrCategory.includes('frock') ||
-      handleOrCategory.includes('maxi')
-    ) {
-      complementaryAngles = [
-        'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
-      ];
-    } else if (
-      handleOrCategory.includes('shirt') ||
-      handleOrCategory.includes('linen') ||
-      handleOrCategory.includes('men')
-    ) {
-      complementaryAngles = [
-        'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=800&q=80',
-      ];
-    } else {
-      complementaryAngles = [
-        'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
-      ];
-    }
-
-    for (const angleUrl of complementaryAngles) {
-      if (!rawImages.includes(angleUrl)) {
-        rawImages.push(angleUrl);
-      }
-    }
-  }
-
   // 2. Options Extraction & Normalization
   const optionsMap: Record<string, string> = {}; // option_id -> option title
   const options: ProductOption[] = [];
@@ -855,7 +806,7 @@ export function mapMedusaProductToDetail(p: any): ProductDetail {
     ...base,
     subtitle: p.subtitle || undefined,
     description: p.description || undefined,
-    images: rawImages.length > 0 ? rawImages : [base.thumbnail || 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80'],
+    images: rawImages.length > 0 ? rawImages : base.thumbnail ? [base.thumbnail] : [],
     options,
     variants,
     collectionTitle: p.collection?.title || undefined,
@@ -867,9 +818,9 @@ export function mapMedusaProductToDetail(p: any): ProductDetail {
 
 /**
  * Fetches complete product details by handle from Medusa v2 Store API.
- * Includes graceful offline/development fallback when backend is unavailable.
+ * Fails closed (returns null so PDP renders 404/empty state) instead of inventing mock items.
  */
-export async function fetchProductByHandle(handle: string): Promise<ProductDetail | null> {
+export const fetchProductByHandle = requestCache(async (handle: string): Promise<ProductDetail | null> => {
   try {
     const queryParams = new URLSearchParams({
       handle,
@@ -895,129 +846,11 @@ export async function fetchProductByHandle(handle: string): Promise<ProductDetai
       }
       return null;
     }
+
+    console.warn(`[Commerce] Product handle "${handle}" lookup returned HTTP ${res.status}`);
+    return null;
   } catch (err) {
     console.error(`Error fetching product by handle "${handle}":`, err);
+    return null;
   }
-
-  // Graceful Offline / Mock Fallback for Development & Resilient Testing
-  const formattedTitle = handle
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-
-  const fallbackImages = [
-    'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
-  ];
-
-  return {
-    id: `prod_mock_${handle}`,
-    title: formattedTitle || 'Slim Fit Pure Linen Casual Shirt',
-    handle,
-    subtitle: '100% Breathable Organic Linen',
-    status: 'published',
-    merchantStatus: 'active',
-    description:
-      'Elevate your everyday wardrobe with our artisanal handcrafted pure linen casual shirt. Meticulously tailored for a relaxed yet refined silhouette, featuring mother-of-pearl buttons, a spread collar, and breathable weave suitable for tropical climates.',
-    thumbnail: fallbackImages[0],
-    images: fallbackImages,
-    price: 1899,
-    originalPrice: 2999,
-    discountPercentage: 37,
-    brand: 'Gulmohar Heritage',
-    inStock: true,
-    isNew: true,
-    isHot: false,
-    categoryName: 'Men',
-    categoryHandle: 'men',
-    categoryHierarchy: [
-      { name: 'Home', handle: '' },
-      { name: 'Men', handle: 'men' },
-      { name: 'Shirts', handle: 'men-shirts' },
-    ],
-    collectionTitle: 'Festive Linen Edit',
-    collectionHandle: 'festive-linen-edit',
-    options: [
-      {
-        id: 'opt_color',
-        title: 'Color',
-        values: [
-          { id: 'val_green', value: 'Sage Green' },
-          { id: 'val_white', value: 'Pure White' },
-          { id: 'val_navy', value: 'Navy Blue' },
-        ],
-      },
-      {
-        id: 'opt_size',
-        title: 'Size',
-        values: [
-          { id: 'val_s', value: 'S' },
-          { id: 'val_m', value: 'M' },
-          { id: 'val_l', value: 'L' },
-          { id: 'val_xl', value: 'XL' },
-        ],
-      },
-    ],
-    variants: [
-      {
-        id: 'var_mock_1',
-        title: 'Sage Green / M',
-        sku: 'SHIRT-GRN-M',
-        price: 1899,
-        originalPrice: 2999,
-        discountPercentage: 37,
-        inStock: true,
-        inventoryQuantity: 15,
-        options: { Color: 'Sage Green', Size: 'M' },
-        thumbnail: fallbackImages[0],
-      },
-      {
-        id: 'var_mock_2',
-        title: 'Sage Green / L',
-        sku: 'SHIRT-GRN-L',
-        price: 1899,
-        originalPrice: 2999,
-        discountPercentage: 37,
-        inStock: true,
-        inventoryQuantity: 8,
-        options: { Color: 'Sage Green', Size: 'L' },
-        thumbnail: fallbackImages[0],
-      },
-      {
-        id: 'var_mock_3',
-        title: 'Pure White / M',
-        sku: 'SHIRT-WHT-M',
-        price: 1899,
-        originalPrice: 2999,
-        discountPercentage: 37,
-        inStock: true,
-        inventoryQuantity: 20,
-        options: { Color: 'Pure White', Size: 'M' },
-        thumbnail: fallbackImages[1],
-      },
-      {
-        id: 'var_mock_4',
-        title: 'Navy Blue / L',
-        sku: 'SHIRT-NVY-L',
-        price: 1899,
-        originalPrice: 2999,
-        discountPercentage: 37,
-        inStock: true,
-        inventoryQuantity: 5,
-        options: { Color: 'Navy Blue', Size: 'L' },
-        thumbnail: fallbackImages[2],
-      },
-    ],
-    metadata: {
-      material: '100% Organic Linen',
-      care_instructions: 'Hand wash cold or gentle machine wash. Warm iron while damp.',
-      country_of_origin: 'India',
-      fit: 'Regular Slim Fit',
-      pattern: 'Solid Plain',
-      delivery_days: '2-4 Business Days',
-      return_window_days: '15 Days Hassle-Free Returns',
-    },
-  };
-}
+});

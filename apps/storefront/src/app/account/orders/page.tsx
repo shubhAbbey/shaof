@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -23,9 +23,12 @@ import {
 import { Container } from '../../../components/ui/container';
 import { Button } from '../../../components/ui/button';
 import { Dialog } from '../../../components/ui/dialog';
+import { ErrorState } from '../../../components/ui/error-state';
 import { AccountSkeleton, OrderItemSkeleton } from '../../../components/ui/skeleton';
 import { LoginForm } from '../../../components/auth/login-form';
+import { CmsSupportCard } from '../../../components/checkout/cms-support-card';
 import { useAuth } from '../../../context/auth-context';
+import { AsyncRequestError, fetchWithTimeout, isRetryableHttpStatus } from '../../../lib/async-fetch';
 import type { OrderDto } from '@ecom/types';
 
 export default function OrderHistoryPage() {
@@ -35,6 +38,7 @@ export default function OrderHistoryPage() {
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorRetryable, setErrorRetryable] = useState<boolean>(true);
 
   // Cancellation Modal State
   const [cancelModalOrder, setCancelModalOrder] = useState<OrderDto | null>(null);
@@ -43,6 +47,38 @@ export default function OrderHistoryPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState<string | null>(null);
 
+  const loadOrders = useCallback(async (signal?: AbortSignal) => {
+    setIsLoading(true);
+    setError(null);
+    setErrorRetryable(true);
+
+    try {
+      const res = await fetchWithTimeout('/api/account/orders', { signal });
+      if (!res.ok) {
+        throw new AsyncRequestError(`Unable to load orders (HTTP ${res.status}).`, {
+          status: res.status,
+          retryable: isRetryableHttpStatus(res.status),
+        });
+      }
+      const data = await res.json();
+      if (!signal?.aborted) {
+        if (data.success && Array.isArray(data.orders)) {
+          setOrders(data.orders);
+        } else {
+          setOrders([]);
+        }
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError' && !err?.isTimeout) return;
+      if (!signal?.aborted) {
+        setError(err?.message || 'Unable to load orders right now.');
+        setErrorRetryable(err instanceof AsyncRequestError ? err.retryable : true);
+      }
+    } finally {
+      if (!signal?.aborted) setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated || !customer) {
@@ -50,40 +86,10 @@ export default function OrderHistoryPage() {
       return;
     }
 
-    let isMounted = true;
-
-    async function fetchOrders() {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const res = await fetch('/api/account/orders');
-        if (!res.ok) {
-          throw new Error('Failed to load orders');
-        }
-        const data = await res.json();
-        if (isMounted) {
-          if (data.success && Array.isArray(data.orders)) {
-            setOrders(data.orders);
-          } else {
-            setOrders([]);
-          }
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          setError(err.message || 'Unable to load orders');
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    fetchOrders();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isAuthenticated, customer, authLoading]);
+    const controller = new AbortController();
+    loadOrders(controller.signal);
+    return () => controller.abort();
+  }, [isAuthenticated, customer, authLoading, loadOrders]);
 
   // Handle Order Cancellation Submit
   const handleConfirmCancel = async () => {
@@ -150,11 +156,11 @@ export default function OrderHistoryPage() {
   // 2. Unauthenticated State: Show Login
   if (!isAuthenticated || !customer) {
     return (
-      <div className="min-h-[75vh] flex items-center justify-center py-12 px-4 bg-gray-50/50">
+      <div className="min-h-[75vh] flex items-center justify-center py-10 sm:py-12 bg-gray-50/50">
         <Container size="sm" className="w-full">
-          <div className="bg-white p-8 sm:p-10 rounded-2xl shadow-xl border border-gray-100 max-w-md mx-auto">
+          <div className="bg-white p-5 sm:p-8 rounded-lg shadow-xs border border-gray-200 max-w-md w-full mx-auto min-w-0">
             <div className="text-center mb-6">
-              <div className="h-12 w-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-2">
+              <div className="h-12 w-12 rounded-full bg-brand-50 text-semantic-primary flex items-center justify-center mx-auto mb-2">
                 <Package className="h-6 w-6" />
               </div>
               <h1 className="text-xl font-bold text-gray-900">Sign In to View Orders</h1>
@@ -200,7 +206,8 @@ export default function OrderHistoryPage() {
 
           {/* Loading State */}
           {isLoading && (
-            <div className="space-y-4">
+            <div role="status" aria-busy="true" aria-label="Loading order history" className="space-y-4">
+              <span className="sr-only">Loading order history...</span>
               <OrderItemSkeleton />
               <OrderItemSkeleton />
               <OrderItemSkeleton />
@@ -209,38 +216,34 @@ export default function OrderHistoryPage() {
 
           {/* Error State */}
           {!isLoading && error && (
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center space-y-3">
-              <AlertCircle className="h-8 w-8 text-red-500 mx-auto" />
-              <p className="text-sm font-semibold text-red-800">{error}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.location.reload()}
-                className="text-xs"
-              >
-                Retry
-              </Button>
-            </div>
+            <ErrorState
+              title="Unable to Load Orders"
+              message={error}
+              retryable={errorRetryable}
+              onRetry={() => loadOrders()}
+              actionText="Back to Account"
+              actionHref="/account"
+            />
           )}
 
           {/* Empty State */}
           {!isLoading && !error && orders.length === 0 && (
-            <div className="bg-white rounded-2xl p-10 sm:p-14 border border-gray-100 shadow-xs text-center space-y-4">
-              <div className="h-16 w-16 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-lg p-8 sm:p-12 border border-gray-200 shadow-xs text-center space-y-4">
+              <div className="h-16 w-16 rounded-full bg-brand-50 text-semantic-primary flex items-center justify-center mx-auto">
                 <ShoppingBag className="h-8 w-8" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-lg font-bold text-gray-900">No Orders Placed Yet</h2>
                 <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto">
-                  Looks like you haven't placed any orders yet. Discover the latest trends in our catalog!
+                  Looks like you haven&apos;t placed any orders yet. Explore our latest collections to find something you love.
                 </p>
               </div>
               <Button
                 variant="primary"
                 size="md"
-                onClick={() => router.push('/search')}
+                onClick={() => router.push('/products')}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="font-bold shadow-md"
+                className="font-bold shadow-xs rounded-lg"
               >
                 Explore Fashion Catalog
               </Button>
@@ -274,7 +277,7 @@ export default function OrderHistoryPage() {
                 return (
                   <div
                     key={order.id}
-                    className="bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:border-brand-200 transition-all overflow-hidden"
+                    className="bg-white rounded-lg border border-gray-200 shadow-xs hover:border-brand-200 transition-all overflow-hidden"
                   >
                     {/* 1. Order Card Header: ID, Date & Badges */}
                     <div className="bg-gray-50/70 px-5 sm:px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -351,7 +354,7 @@ export default function OrderHistoryPage() {
                           >
                             {/* Left: Thumbnail & Details */}
                             <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                              <div className="h-16 w-16 sm:h-18 sm:w-18 rounded-xl bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center text-sm text-gray-400 font-bold border border-gray-100">
+                              <div className="h-16 w-16 rounded-lg bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center text-sm text-gray-400 font-bold border border-gray-100">
                                 {item.thumbnail ? (
                                   <img
                                     src={item.thumbnail}
@@ -383,7 +386,7 @@ export default function OrderHistoryPage() {
                             </div>
 
                             {/* Right: Item Price Calculation */}
-                            <div className="text-left sm:text-right shrink-0 pt-1 sm:pt-0 pl-19 sm:pl-0">
+                            <div className="text-left sm:text-right shrink-0 pt-1 sm:pt-0 pl-0">
                               <p className="text-sm font-black text-gray-900">
                                 ₹{itemTotalPrice.toLocaleString('en-IN')}
                               </p>
@@ -460,7 +463,7 @@ export default function OrderHistoryPage() {
                           size="sm"
                           onClick={() => router.push(`/account/orders/${encodeURIComponent(order.id)}`)}
                           rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
-                          className="font-bold text-xs hover:border-brand-600 hover:text-brand-600"
+                          className="rounded-lg font-bold text-xs hover:border-semantic-primary hover:text-semantic-primary"
                         >
                           View Details
                         </Button>
@@ -471,6 +474,8 @@ export default function OrderHistoryPage() {
               })}
             </div>
           )}
+
+          <CmsSupportCard compact />
         </div>
       </Container>
 
@@ -490,14 +495,14 @@ export default function OrderHistoryPage() {
       >
         <div className="space-y-4 pt-2">
           {cancelError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-700 font-semibold">
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-xs text-red-700 font-semibold">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
               <span>{cancelError}</span>
             </div>
           )}
 
           {cancelSuccess && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs text-emerald-700 font-semibold">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-xs text-emerald-700 font-semibold">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
               <span>{cancelSuccess}</span>
             </div>
@@ -517,7 +522,7 @@ export default function OrderHistoryPage() {
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   disabled={isCanceling}
-                  className="w-full text-xs rounded-xl border border-gray-200 px-3 py-2 bg-white text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 disabled:bg-gray-100"
+                  className="w-full text-xs rounded-lg border border-gray-200 px-3 py-2 bg-white text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-semantic-focus-ring focus:border-semantic-primary disabled:bg-gray-100"
                 >
                   <option value="Ordered by mistake">Ordered by mistake</option>
                   <option value="Found a better price elsewhere">Found a better price elsewhere</option>
@@ -528,7 +533,7 @@ export default function OrderHistoryPage() {
                 </select>
               </div>
 
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200/80 text-[11px] text-amber-800 space-y-1">
+              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200/80 text-[11px] text-amber-800 space-y-1">
                 <p className="font-bold flex items-center gap-1">
                   <Clock className="h-3 w-3" />
                   Prepaid & COD Refund Notice

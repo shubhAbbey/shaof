@@ -1,5 +1,11 @@
+import * as React from 'react';
 import type { CmsPageDto, CmsNavigationDto, CmsGlobalSettingsDto } from '@ecom/types';
 import { config } from '../config';
+
+const requestCache =
+  typeof (React as any).cache === 'function'
+    ? ((React as any).cache as <T extends (...args: any[]) => any>(fn: T) => T)
+    : <T extends (...args: any[]) => any>(fn: T): T => fn;
 
 const STRAPI_URL = config.cms.baseUrl;
 const STRAPI_API_TOKEN = config.cms.apiToken;
@@ -90,19 +96,38 @@ export async function fetchStrapi<T>(
 }
 
 /**
- * Fetch a CMS page by its slug with all nested sections and SEO components populated.
+ * Fetch a CMS page by its slug with all nested sections, media relations, and SEO components populated.
  */
-export async function fetchCmsPage(slug: string): Promise<CmsPageDto | null> {
-  const query = `/api/pages?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[seo][populate]=*&populate[sections][populate]=*`;
+export const fetchCmsPage = requestCache(async (slug: string): Promise<CmsPageDto | null> => {
+  const populateParams = [
+    `filters[slug][$eq]=${encodeURIComponent(slug)}`,
+    'populate[seo][populate]=*',
+    'populate[sections][on][sections.hero][populate][media]=true',
+    'populate[sections][on][sections.hero][populate][mobileMedia]=true',
+    'populate[sections][on][sections.hero][populate][slides][populate][media]=true',
+    'populate[sections][on][sections.hero][populate][slides][populate][mobileMedia]=true',
+    'populate[sections][on][sections.hero][populate][leftCards][populate][media]=true',
+    'populate[sections][on][sections.hero][populate][rightCards][populate][media]=true',
+    'populate[sections][on][sections.category-tiles][populate][items][populate][image]=true',
+    'populate[sections][on][sections.collection-carousel][populate]=*',
+    'populate[sections][on][sections.sale-banner][populate]=*',
+    'populate[sections][on][sections.product-grid][populate]=*',
+    'populate[sections][on][sections.product-carousel][populate]=*',
+    'populate[sections][on][sections.promotional-cta][populate]=*',
+    'populate[sections][on][sections.banner][populate]=*',
+    'populate[sections][on][sections.rich-text][populate]=*',
+    'populate[sections][on][sections.benefit-strip][populate]=*',
+  ].join('&');
+  const query = `/api/pages?${populateParams}`;
   const pages = await fetchStrapi<CmsPageDto[]>(query, { revalidate: 60 });
   if (!pages || pages.length === 0) return null;
   return pages[0];
-}
+});
 
 /**
  * Fetch navigation menu by handle with automatic seed-handle fallback.
  */
-export async function fetchCmsNavigation(handle: string): Promise<CmsNavigationDto | null> {
+export const fetchCmsNavigation = requestCache(async (handle: string): Promise<CmsNavigationDto | null> => {
   const query = `/api/navigations?filters[handle][$eq]=${encodeURIComponent(handle)}`;
   let navs = await fetchStrapi<CmsNavigationDto[]>(query, { revalidate: 300 });
 
@@ -115,14 +140,14 @@ export async function fetchCmsNavigation(handle: string): Promise<CmsNavigationD
 
   if (!navs || navs.length === 0) return null;
   return navs[0];
-}
+});
 
 /**
  * Fetch global storefront settings including announcement, site branding, value props and default SEO.
  */
-export async function fetchCmsGlobalSettings(): Promise<CmsGlobalSettingsDto | null> {
+export const fetchCmsGlobalSettings = requestCache(async (): Promise<CmsGlobalSettingsDto | null> => {
   // In Strapi v5, populate=* safely populates all root components (defaultSeo, valuePropositions) and media (logo)
   const query = `/api/global-setting?populate=*`;
   const result = await fetchStrapi<CmsGlobalSettingsDto>(query, { revalidate: 300 });
   return result;
-}
+});

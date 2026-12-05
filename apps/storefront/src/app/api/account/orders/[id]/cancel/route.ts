@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '../../../../../../lib/auth/auth-guard';
 import { OrderService } from '../../../../../../lib/orders/order-service';
+import { forwardOrderConversionStatusNonBlocking } from '../../../../../../lib/analytics/server-analytics';
 
 /**
  * POST /api/account/orders/[id]/cancel
@@ -47,6 +48,12 @@ export async function POST(
 
       return NextResponse.json(result, { status: statusCode });
     }
+
+    forwardOrderConversionStatusNonBlocking({
+      orderId,
+      conversionStatus: 'canceled',
+      paymentStatus: 'canceled',
+    });
 
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {

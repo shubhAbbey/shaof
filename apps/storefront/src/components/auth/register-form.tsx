@@ -8,6 +8,7 @@ import { Input } from '../ui/input';
 import { OtpInput } from './otp-input';
 import { useAuth } from '../../context/auth-context';
 import { useCart } from '../../context/cart-context';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
 import { normalizeIndianMobile } from '../../lib/auth/phone-utils';
 import { cn } from '../../lib/utils';
 import type { GenderType } from '@ecom/types';
@@ -27,6 +28,8 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 }) => {
   const { login } = useAuth();
   const { refreshCart } = useCart();
+  const { globalSettings } = useStorefrontCms();
+  const brandName = globalSettings?.siteName || 'Ateevra';
 
 
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -193,14 +196,14 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   };
 
   return (
-    <div className="w-full relative min-h-[340px]">
+    <div className="w-full min-w-0 relative min-h-[340px]">
       {isLoading && (
-        <div className="absolute inset-0 bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center z-20 rounded-2xl p-6 text-center transition-all animate-fadeIn">
+        <div className="absolute inset-0 bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center z-20 rounded-lg p-6 text-center transition-all animate-fadeIn">
           <AteevraLoader
             size="lg"
             variant="customer"
-            text={step === 'otp' ? 'Creating your Ateevra account...' : 'Submitting registration...'}
-            subtext={step === 'otp' ? 'Welcome to Ateevra — Made For Your Vibe' : 'Sending 6-digit verification code'}
+            text={step === 'otp' ? `Creating your ${brandName} account...` : 'Submitting registration...'}
+            subtext={step === 'otp' ? `Welcome to ${brandName}` : 'Sending 6-digit verification code'}
           />
         </div>
       )}
@@ -208,11 +211,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
       {step === 'form' ? (
         <form onSubmit={handleSubmitForm} className="space-y-4 animate-fadeIn">
           <div className="text-center space-y-1.5 mb-5">
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">Create Account</h2>
-            <p className="text-sm text-gray-500">Join Ateevra for a tailored shopping experience</p>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Create Account</h2>
+            <p className="text-xs sm:text-sm text-gray-500">Join {brandName} for a tailored shopping experience</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="First Name"
               required
@@ -245,8 +248,8 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             <label htmlFor="reg-mobile" className="block text-sm font-medium text-gray-700">
               Mobile Number
             </label>
-            <div className="relative flex rounded-md shadow-xs">
-              <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm font-semibold select-none">
+            <div className="relative flex w-full min-w-0 rounded-lg shadow-xs">
+              <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm font-semibold select-none shrink-0">
                 +91
               </span>
               <input
@@ -254,6 +257,8 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                 type="tel"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                autoComplete="tel-national"
+                size={1}
                 maxLength={10}
                 required
                 placeholder="10-digit number"
@@ -264,10 +269,10 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                 }}
                 disabled={isLoading}
                 className={cn(
-                  'flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-md border text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors',
+                  'flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-lg border text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors',
                   error
                     ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                    : 'border-gray-300 focus:border-gray-900 focus:ring-1 focus:ring-gray-900/10'
+                    : 'border-gray-300 focus:border-semantic-primary focus:ring-1 focus:ring-semantic-primary/20'
                 )}
               />
             </div>
@@ -327,7 +332,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                 <button
                   type="button"
                   onClick={onSwitchToLogin}
-                  className="font-bold text-brand-600 hover:text-brand-700 hover:underline"
+                  className="font-bold text-semantic-primary hover:underline"
                 >
                   Sign In
                 </button>
@@ -338,10 +343,10 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
       ) : (
         <div className="space-y-6 animate-fadeIn">
           <div className="text-center space-y-1.5">
-            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-brand-50 text-brand-600 mb-2">
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-brand-50 text-semantic-primary mb-2">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">Verify Your Mobile</h2>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Verify Your Mobile</h2>
             <p className="text-sm text-gray-500">
               Enter the 6-digit code sent to <span className="font-semibold text-gray-900">{mobile}</span>
             </p>
@@ -369,7 +374,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isLoading}
-                  className="font-bold text-brand-600 hover:text-brand-700 hover:underline"
+                  className="font-bold text-semantic-primary hover:underline"
                 >
                   Resend OTP
                 </button>

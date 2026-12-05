@@ -8811,20 +8811,23 @@ describe('Phase P02: Header, Navigation & Mega Menu Design Alignment', () => {
   const drawerTsx = fs.readFileSync(path.join(baseDir, 'src/components/ui/drawer.tsx'), 'utf8');
   const navigationTs = fs.readFileSync(path.join(baseDir, 'src/data/navigation.ts'), 'utf8');
 
-  it('validates DesktopHeader announcement strip, branding, and navigation tokens', () => {
-    // 1. Canonical #881337 announcement strip
-    assert.ok(desktopHeaderTsx.includes('bg-brand-900'), 'Announcement uses bg-brand-900');
-    assert.ok(desktopHeaderTsx.includes('Track Order'), 'Includes Track Order link');
-    assert.ok(desktopHeaderTsx.includes('Customer Support'), 'Includes Customer Support link');
+  it('validates DesktopHeader compact maroon surface, white branding, and navigation tokens', () => {
+    // 1. Canonical #881337 maroon surface with top strip removed
+    assert.ok(desktopHeaderTsx.includes('bg-brand-900 text-white'), 'Desktop header uses bg-brand-900 text-white');
+    assert.ok(!desktopHeaderTsx.includes('Announcement Strip'), 'Top maroon announcement strip removed to compact header');
 
-    // 2. Protected logo and tagline
+    // 2. Protected white wordmark logo and tagline on dark maroon header
     assert.ok(
-      desktopHeaderTsx.includes('/images/ateevra-logo-cropped.png'),
-      'Preserves ateevra-logo-cropped.png'
+      desktopHeaderTsx.includes('/images/ateevra-logo-white.png'),
+      'Preserves ateevra-logo-white.png on maroon header'
     );
     assert.ok(
       desktopHeaderTsx.includes("siteTagline || 'Made For Your Vibe'"),
       'Tagline fallback Made For Your Vibe'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes('variant="maroon"'),
+      'Desktop SearchBar uses maroon variant matching header surface'
     );
 
     // 3. Category tab indicators and ARIA
@@ -8837,12 +8840,12 @@ describe('Phase P02: Header, Navigation & Mega Menu Design Alignment', () => {
       'Includes aria-haspopup on category tab'
     );
     assert.ok(
-      desktopHeaderTsx.includes('bg-brand-900 rounded-full'),
-      'Active category indicator uses bg-brand-900'
+      desktopHeaderTsx.includes('bg-white rounded-full'),
+      'Active category indicator uses crisp bg-white on maroon bar'
     );
     assert.ok(
-      desktopHeaderTsx.includes('focus-visible:ring-brand-900'),
-      'Category buttons use focus-visible:ring-brand-900'
+      desktopHeaderTsx.includes('focus-visible:ring-white'),
+      'Category buttons use high-contrast focus-visible:ring-white'
     );
 
     // 4. Arrow-key navigation and focus restoration
@@ -8934,8 +8937,9 @@ describe('Phase P02: Header, Navigation & Mega Menu Design Alignment', () => {
   });
 
   it('validates SearchBar control boundary contrast and focus styling (WCAG 2.2 SC 1.4.11)', () => {
-    // 1. Control boundary uses #6b7280 with >= 3.0:1 contrast
+    // 1. Control boundary uses #6b7280 with >= 3.0:1 contrast, white background, and 0.5rem radius
     assert.ok(searchBarTsx.includes('border-[#6b7280]'), 'Input uses accessible #6b7280 boundary');
+    assert.ok(searchBarTsx.includes('rounded-md bg-white'), 'Input keeps white interior with 0.5rem (rounded-md) radius');
     assert.ok(searchBarTsx.includes('focus:border-brand-900'), 'Input focus border uses brand-900');
     assert.ok(searchBarTsx.includes('focus:ring-brand-900'), 'Input focus ring uses brand-900');
 
@@ -9374,6 +9378,542 @@ describe('Phase P03: Generic CMS-driven Section Renderer & Responsive Merchandis
       'f3875183c1fdeab4df980d1ae1964ffa14d08cc8848f1df59819b980a100d384',
       'AteevraLoader must match protected baseline SHA-256 byte-for-byte'
     );
+  });
+});
+
+describe('Msite Bottom Navigation & 2-Column Categories Overlay', () => {
+  const baseDir = path.join(__dirname, '..');
+  const footerTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/footer.tsx'),
+    'utf8'
+  );
+  const bottomNavTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mobile-bottom-nav.tsx'),
+    'utf8'
+  );
+  const mobileCategorySheetTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mobile-category-sheet.tsx'),
+    'utf8'
+  );
+  const cartPageTsx = fs.readFileSync(
+    path.join(baseDir, 'src/app/cart/page.tsx'),
+    'utf8'
+  );
+
+  it('hides global Footer on msite while keeping it visible on desktop', () => {
+    assert.ok(
+      footerTsx.includes('hidden lg:block'),
+      'Footer must be hidden below lg breakpoint and shown only on desktop'
+    );
+  });
+
+  it('renders msite-only bottom nav bar with Home, Categories, Trends, Cart, Me tabs', () => {
+    assert.ok(bottomNavTsx.includes('lg:hidden'), 'Bottom nav is msite-only');
+    assert.ok(bottomNavTsx.includes('grid-cols-5'), 'Bottom nav uses 5 equal tabs');
+    for (const label of ['Home', 'Categories', 'Trends', 'Cart', 'Me']) {
+      assert.ok(bottomNavTsx.includes(`<span>${label}</span>`), `Includes ${label} tab`);
+    }
+    assert.ok(bottomNavTsx.includes('href="/trends"'), 'Trends navigates to /trends');
+    assert.ok(bottomNavTsx.includes('href="/cart"'), 'Cart navigates to /cart');
+    assert.ok(bottomNavTsx.includes('href="/account"'), 'Me navigates to /account');
+    assert.ok(
+      bottomNavTsx.includes('toggleMobileCategories'),
+      'Categories button toggles 2-column categories overlay'
+    );
+  });
+
+  it('renders strictly 2-column desktop-mirroring Categories overlay with horizontal dividers on msite', () => {
+    assert.ok(mobileCategorySheetTsx.includes('lg:hidden'), 'Categories sheet is msite-only');
+    assert.ok(
+      mobileCategorySheetTsx.includes('data-testid="mobile-categories-left-rail"'),
+      'Left column renders category names'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('data-testid="mobile-categories-right-content"'),
+      'Right column renders multi-section groups'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('divideSections'),
+      'Right column sections are divided by horizontal lines'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('data-testid="mobile-categories-search-row"'),
+      'Categories overlay includes open search bar row below header'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('<SearchBar'),
+      'Categories overlay embeds SearchBar component'
+    );
+    assert.ok(
+      !mobileCategorySheetTsx.includes('megamenu-overview-column'),
+      'Mobile overlay excludes desktop 3rd overview column'
+    );
+    assert.ok(
+      cartPageTsx.includes('bottom-16'),
+      'Cart mobile sticky bar sits above the msite bottom navigation bar'
+    );
+  });
+});
+
+describe('Phase P13: Unified Loading, Skeleton, Empty, Error & Feedback States', () => {
+  const baseDir = path.join(__dirname, '..');
+  const asyncFetchTs = fs.readFileSync(
+    path.join(baseDir, 'src/lib/async-fetch.ts'),
+    'utf8'
+  );
+  const skeletonTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/skeleton.tsx'),
+    'utf8'
+  );
+  const emptyStateTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/empty-state.tsx'),
+    'utf8'
+  );
+  const errorStateTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/error-state.tsx'),
+    'utf8'
+  );
+  const toastTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/toast.tsx'),
+    'utf8'
+  );
+  const homepageFeedTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/home/homepage-product-feed.tsx'),
+    'utf8'
+  );
+  const plpViewTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/plp/interactive-plp-view.tsx'),
+    'utf8'
+  );
+  const wishlistPageTsx = fs.readFileSync(
+    path.join(baseDir, 'src/app/wishlist/page.tsx'),
+    'utf8'
+  );
+  const ordersPageTsx = fs.readFileSync(
+    path.join(baseDir, 'src/app/account/orders/page.tsx'),
+    'utf8'
+  );
+
+  it('enforces retryability classification and fetchWithTimeout abort policy in async-fetch.ts', () => {
+    assert.ok(
+      asyncFetchTs.includes('DEFAULT_ASYNC_TIMEOUT_MS = 15000'),
+      'Defines deterministic 15s default request timeout'
+    );
+    assert.ok(
+      asyncFetchTs.includes('status === 408 || status === 429 || status >= 500'),
+      'Distinguishes retryable HTTP statuses (408/429/5xx) from non-retryable 4xx'
+    );
+    assert.ok(
+      asyncFetchTs.includes('new AbortController()') && asyncFetchTs.includes('clearTimeout'),
+      'Wires AbortController timeout with guaranteed timer cleanup'
+    );
+  });
+
+  it('validates unified ErrorState, EmptyState, Skeleton, and Toast accessibility & msite clearance', () => {
+    assert.ok(errorStateTsx.includes('retryable'), 'ErrorState distinguishes retryable from non-retryable errors');
+    assert.ok(errorStateTsx.includes('aria-live="assertive"'), 'ErrorState announces urgent errors to screen readers');
+    assert.ok(errorStateTsx.includes('errorCode'), 'ErrorState supports opaque operational reference identifiers');
+
+    assert.ok(emptyStateTsx.includes('role="region"'), 'EmptyState uses landmark region role distinct from alert errors');
+    assert.ok(emptyStateTsx.includes('bg-brand-900'), 'EmptyState CTA uses canonical brand-900 token');
+
+    for (const skName of [
+      'PLPSkeleton',
+      'PDPSkeleton',
+      'CartSkeleton',
+      'CheckoutSkeleton',
+      'AccountSkeleton',
+      'SearchSkeleton',
+      'CMSSkeleton',
+      'WishlistSkeleton',
+    ]) {
+      const idx = skeletonTsx.indexOf(`export const ${skName}`);
+      assert.ok(idx >= 0, `Skeleton export ${skName} exists`);
+    }
+    assert.ok(skeletonTsx.includes('aria-busy="true"'), 'Route skeletons expose aria-busy');
+    assert.ok(skeletonTsx.includes('role="status"'), 'Route skeletons expose live status role');
+
+    assert.ok(
+      toastTsx.includes('bottom-20 lg:bottom-4'),
+      'ToastContainer clears msite bottom nav bar cleanly'
+    );
+  });
+
+  it('covers loading.tsx and error.tsx boundaries across consumer portal routes', () => {
+    const requiredRouteFiles = [
+      'src/app/trends/loading.tsx',
+      'src/app/trends/error.tsx',
+      'src/app/sale/loading.tsx',
+      'src/app/sale/error.tsx',
+      'src/app/sale/all/error.tsx',
+      'src/app/wishlist/error.tsx',
+      'src/app/policies/[slug]/error.tsx',
+      'src/app/checkout/success/loading.tsx',
+      'src/app/checkout/success/error.tsx',
+      'src/app/account/orders/error.tsx',
+      'src/app/account/orders/[id]/error.tsx',
+    ];
+    for (const rel of requiredRouteFiles) {
+      assert.ok(
+        fs.existsSync(path.join(baseDir, rel)),
+        `Required async boundary file exists: ${rel}`
+      );
+    }
+  });
+
+  it('ensures client async feeds, PLP filters, wishlist, and orders distinguish errors from empty states with retry', () => {
+    assert.ok(
+      homepageFeedTsx.includes('fetchWithTimeout') && homepageFeedTsx.includes('{loadError && ('),
+      'HomepageProductFeed renders retryable inline error alert with timeout protection'
+    );
+    assert.ok(
+      plpViewTsx.includes('filterError') && plpViewTsx.includes('fetchWithTimeout') && plpViewTsx.includes('aria-live="polite"'),
+      'InteractivePlpView surfaces filter errors cleanly with timeout, cancellation, and live announcements'
+    );
+    assert.ok(
+      wishlistPageTsx.includes('if (error)') && wishlistPageTsx.includes('<ErrorState'),
+      'WishlistPage renders ErrorState prior to empty check so failures are not mislabeled empty'
+    );
+    assert.ok(
+      ordersPageTsx.includes('fetchWithTimeout') && ordersPageTsx.includes('<ErrorState'),
+      'OrderHistoryPage uses fetchWithTimeout and unified ErrorState retry'
+    );
+  });
+
+  it('preserves immutable AteevraLoader SHA-256 checksum byte-for-byte in P13', () => {
+    const loaderPath = path.join(baseDir, 'src/components/ui/ateevra-loader.tsx');
+    const loaderHash = crypto.createHash('sha256').update(fs.readFileSync(loaderPath)).digest('hex');
+    assert.strictEqual(
+      loaderHash,
+      'f3875183c1fdeab4df980d1ae1964ffa14d08cc8848f1df59819b980a100d384',
+      'AteevraLoader must remain unmodified byte-for-byte'
+    );
+  });
+});
+
+describe('Phase P14: Responsive & Interaction Polish', () => {
+  const baseDir = path.join(__dirname, '..');
+  const globalsCss = fs.readFileSync(path.join(baseDir, 'src/app/globals.css'), 'utf8');
+  const heroSectionTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/hero-section.tsx'),
+    'utf8'
+  );
+  const productCardTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/product-card.tsx'),
+    'utf8'
+  );
+  const scrollerTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/ui/horizontal-item-scroller.tsx'),
+    'utf8'
+  );
+
+  it('enforces prefers-reduced-motion media query and horizontal overflow safety in globals.css', () => {
+    assert.ok(
+      globalsCss.includes('@media (prefers-reduced-motion: reduce)'),
+      'globals.css honors prefers-reduced-motion'
+    );
+    assert.ok(globalsCss.includes('overflow-x: hidden'), 'body suppresses accidental horizontal scrollbars');
+  });
+
+  it('validates portrait-safe image crop, reduced motion guard, and chevron touch targets in HeroSection and ProductCard', () => {
+    assert.ok(
+      heroSectionTsx.includes('object-[50%_20%]'),
+      'Hero frames fashion portrait subjects cleanly without cropping heads'
+    );
+    assert.ok(
+      heroSectionTsx.includes('isReducedMotion'),
+      'HeroCarousel stops auto-rotation and fades smoothly under reduced motion'
+    );
+    assert.ok(
+      heroSectionTsx.includes('h-9 w-9 sm:h-10 sm:w-10'),
+      'Hero carousel edge chevrons meet mobile touch sizing'
+    );
+    assert.ok(
+      productCardTsx.includes('object-top'),
+      'ProductCard anchors portrait apparel photography from top'
+    );
+  });
+
+  it('validates ResizeObserver and ArrowLeft/ArrowRight keyboard support on HorizontalItemScroller', () => {
+    assert.ok(
+      scrollerTsx.includes('ResizeObserver'),
+      'HorizontalItemScroller recalculates scroll overflow on container resize'
+    );
+    assert.ok(
+      scrollerTsx.includes("e.key === 'ArrowLeft'") && scrollerTsx.includes("e.key === 'ArrowRight'"),
+      'HorizontalItemScroller supports keyboard arrow navigation'
+    );
+    assert.ok(
+      scrollerTsx.includes('focus-visible:ring-brand-900'),
+      'HorizontalItemScroller uses canonical brand-900 focus ring'
+    );
+  });
+});
+
+describe('Phase P15: Static Fallback, Hardcoded URL & Configuration Refactor', () => {
+  const baseDir = path.join(__dirname, '..');
+  const middlewareTs = fs.readFileSync(path.join(baseDir, 'src/middleware.ts'), 'utf8');
+  const docsRouteTs = fs.readFileSync(path.join(baseDir, 'src/app/docs/route.ts'), 'utf8');
+  const serverAuthTs = fs.readFileSync(path.join(baseDir, 'src/lib/server-auth.ts'), 'utf8');
+  const commerceTs = fs.readFileSync(path.join(baseDir, 'src/lib/commerce.ts'), 'utf8');
+  const pdpGalleryTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/pdp/pdp-image-gallery.tsx'),
+    'utf8'
+  );
+  const productGridClientTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/home/product-grid-client.tsx'),
+    'utf8'
+  );
+  const homepageFeedTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/home/homepage-product-feed.tsx'),
+    'utf8'
+  );
+  const collectionCarouselTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/sections/collection-carousel-section.tsx'),
+    'utf8'
+  );
+
+  it('routes environment backend/site URLs cleanly through centralized config/env', () => {
+    assert.ok(middlewareTs.includes("from './config/env'"), 'middleware imports centralized env');
+    assert.ok(!middlewareTs.includes("|| 'http://127.0.0.1:9000'"), 'middleware removes raw backend URL literal');
+    assert.ok(docsRouteTs.includes("from '../../config'"), 'docs route imports centralized config');
+    assert.ok(!docsRouteTs.includes('http://localhost:9000'), 'docs route removes hardcoded localhost fallback');
+    assert.ok(serverAuthTs.includes("from '../config'"), 'server-auth imports centralized config');
+    assert.ok(!serverAuthTs.includes('http://127.0.0.1:9000'), 'server-auth removes hardcoded loopback backend URLs');
+  });
+
+  it('removes mock product fabrication and unrelated Unsplash gallery grafting from commerce & PDP', () => {
+    assert.ok(!commerceTs.includes('prod_mock_'), 'commerce.ts removes prod_mock_ fabrication');
+    assert.ok(!commerceTs.includes('var_mock_'), 'commerce.ts removes var_mock_ fabrication');
+    assert.ok(!commerceTs.includes('complementaryAngles'), 'commerce.ts stops grafting hardcoded Unsplash angles onto real products');
+    assert.ok(!commerceTs.includes('images.unsplash.com'), 'commerce.ts contains zero hardcoded Unsplash image URLs');
+    assert.ok(!pdpGalleryTsx.includes('images.unsplash.com'), 'PDP gallery contains zero hardcoded Unsplash fallback images');
+  });
+
+  it('replaces static mock card arrays in merchandising sections with controlled ProductEmptyState', () => {
+    assert.ok(
+      !productGridClientTsx.includes('DEFAULT_NEW_ARRIVALS_STYLES') &&
+        !productGridClientTsx.includes('images.unsplash.com'),
+      'ProductGridClient uses authoritative products or ProductEmptyState only'
+    );
+    assert.ok(
+      !homepageFeedTsx.includes('DEFAULT_EXPLORE_STYLES') &&
+        !homepageFeedTsx.includes('images.unsplash.com'),
+      'HomepageProductFeed uses authoritative catalog or ProductEmptyState only'
+    );
+    assert.ok(
+      !collectionCarouselTsx.includes('DEFAULT_CURATED_COLLECTIONS') &&
+        !collectionCarouselTsx.includes('images.unsplash.com'),
+      'CollectionCarouselSection uses authoritative collection products or ProductEmptyState only'
+    );
+  });
+
+  it('removes remaining CMS/DB content fallbacks and Unsplash URLs across pages, search, footer, hero & category components', () => {
+    const readSrc = (rel) => fs.readFileSync(path.join(baseDir, rel), 'utf8');
+    const homePage = readSrc('src/app/page.tsx');
+    const salePage = readSrc('src/app/sale/page.tsx');
+    const footerTsx = readSrc('src/components/layout/footer.tsx');
+    const desktopHeaderTsx = readSrc('src/components/layout/desktop-header.tsx');
+    const searchBarTsx = readSrc('src/components/layout/search-bar.tsx');
+    const mobileSearchTsx = readSrc('src/components/search/mobile-search-view.tsx');
+    const medusaSearchTs = readSrc('src/lib/search/medusa-provider.ts');
+    const megaMenuTsx = readSrc('src/components/layout/mega-menu.tsx');
+    const heroSectionTsx = readSrc('src/components/sections/hero-section.tsx');
+    const catTilesTsx = readSrc('src/components/sections/category-tiles-section.tsx');
+    const catBannerTsx = readSrc('src/components/category/category-hero-banner.tsx');
+    const catCuratedTsx = readSrc('src/components/category/category-curated-rail.tsx');
+    const subcatRailTsx = readSrc('src/components/category/subcategory-rail.tsx');
+
+    // Zero hardcoded Unsplash URLs across all storefront consumer modules
+    [
+      ['app/page.tsx', homePage],
+      ['app/sale/page.tsx', salePage],
+      ['mega-menu.tsx', megaMenuTsx],
+      ['hero-section.tsx', heroSectionTsx],
+      ['category-tiles-section.tsx', catTilesTsx],
+      ['category-hero-banner.tsx', catBannerTsx],
+      ['category-curated-rail.tsx', catCuratedTsx],
+      ['subcategory-rail.tsx', subcatRailTsx],
+    ].forEach(([label, content]) => {
+      assert.ok(
+        !content.includes('images.unsplash.com'),
+        `${label} contains zero hardcoded Unsplash image URLs`
+      );
+    });
+
+    // Zero static CMS/DB arrays or bypasses
+    assert.ok(!homePage.includes('DEFAULT_HOMEPAGE_SECTIONS'), 'HomePage removes DEFAULT_HOMEPAGE_SECTIONS');
+    assert.ok(!homePage.includes('mergeAdaptiveHomepageSections'), 'HomePage renders CMS sections directly with EmptyState fallback');
+    assert.ok(!salePage.includes('DEFAULT_SALE_SECTIONS'), 'SalePage removes DEFAULT_SALE_SECTIONS');
+    assert.ok(!footerTsx.includes('DEFAULT_VALUE_PROPS'), 'Footer removes DEFAULT_VALUE_PROPS');
+    assert.ok(!footerTsx.includes('DEFAULT_FOOTER_COLUMNS'), 'Footer removes DEFAULT_FOOTER_COLUMNS');
+    assert.ok(
+      !desktopHeaderTsx.includes("!globalSettings.announcementText.includes('₹999')"),
+      'DesktopHeader passes Strapi announcementText without client-side ₹999 filter bypass'
+    );
+    assert.ok(
+      desktopHeaderTsx.includes('trendingSearches={globalSettings?.trendingSearches}'),
+      'DesktopHeader forwards Strapi trendingSearches into SearchBar'
+    );
+    assert.ok(
+      !searchBarTsx.includes('export const TRENDING_SEARCHES') &&
+        !searchBarTsx.includes('export const POPULAR_CATEGORIES'),
+      'SearchBar removes hardcoded TRENDING_SEARCHES and POPULAR_CATEGORIES'
+    );
+    assert.ok(
+      mobileSearchTsx.includes('useStorefrontCms'),
+      'MobileSearchView consumes Strapi CMS globalSettings and headerNav'
+    );
+    assert.ok(
+      !medusaSearchTs.includes('DEFAULT_TRENDING_QUERIES'),
+      'MedusaSearchProvider removes static DEFAULT_TRENDING_QUERIES'
+    );
+    assert.ok(
+      heroSectionTsx.includes('editorial-fallback-surface') &&
+        heroSectionTsx.includes('slide?.title') &&
+        heroSectionTsx.includes('slide?.subtitle') &&
+        heroSectionTsx.includes('slide?.ctaText'),
+      'HeroSection renders CMS title, subtitle, badge, and CTA cleanly when media is null'
+    );
+    const strapiClientTs = readSrc('src/lib/strapi-client.ts');
+    assert.ok(
+      strapiClientTs.includes('[slides][populate][media]=true') &&
+        strapiClientTs.includes('[items][populate][image]=true'),
+      'strapi-client.ts deep-populates Strapi v5 hero slides, cards, and category item images'
+    );
+  });
+});
+
+describe('Phase P16: Performance, Accessibility & SEO Hardening', () => {
+  const baseDir = path.join(__dirname, '..');
+  const readSrc = (rel) => fs.readFileSync(path.join(baseDir, rel), 'utf8');
+
+  it('enforces responsive sizes on hero, banner & CTA images and SSR request deduplication', () => {
+    const heroTsx = readSrc('src/components/sections/hero-section.tsx');
+    const bannerTsx = readSrc('src/components/sections/banner-section.tsx');
+    const promoTsx = readSrc('src/components/sections/promotional-cta-section.tsx');
+    const strapiTs = readSrc('src/lib/strapi-client.ts');
+    const commerceTs = readSrc('src/lib/commerce.ts');
+    const searchPageTsx = readSrc('src/app/search/page.tsx');
+
+    assert.ok(
+      heroTsx.includes('sizes="(max-width: 1024px) 100vw, 50vw"'),
+      'HeroCarousel slide specifies responsive viewport sizes'
+    );
+    assert.ok(
+      bannerTsx.includes('sizes="(max-width: 1280px) 100vw, 1200px"'),
+      'BannerSection specifies responsive container sizes'
+    );
+    assert.ok(
+      promoTsx.includes('sizes="(max-width: 768px) 100vw, 420px"'),
+      'PromotionalCtaSection specifies responsive card sizes'
+    );
+    assert.ok(strapiTs.includes('requestCache('), 'strapi-client deduplicates SSR fetches per request');
+    assert.ok(commerceTs.includes('requestCache('), 'commerce.ts deduplicates SSR lookups per request');
+    assert.ok(
+      searchPageTsx.includes('Promise.all(['),
+      'SearchPage executes products and suggestions queries concurrently'
+    );
+  });
+
+  it('guarantees single main landmark, skip link, and single H1 hierarchy per consumer route', () => {
+    const shellTsx = readSrc('src/components/layout/storefront-shell.tsx');
+    const heroTsx = readSrc('src/components/sections/hero-section.tsx');
+    const plpTsx = readSrc('src/components/plp/interactive-plp-view.tsx');
+    const pdpTsx = readSrc('src/components/pdp/pdp-view.tsx');
+    const cartTsx = readSrc('src/app/cart/page.tsx');
+    const catPageTsx = readSrc('src/app/category/[handle]/page.tsx');
+
+    assert.ok(shellTsx.includes('href="#main-content"'), 'StorefrontShell exposes Skip to main content link');
+    assert.ok(shellTsx.includes('id="main-content"'), 'StorefrontShell sets main-content target');
+    assert.ok(!heroTsx.includes('<main'), 'HeroSection avoids nested <main> landmark inside homepage <main>');
+    assert.ok(!plpTsx.includes('<main'), 'InteractivePlpView avoids nested <main> inside PLP page <main>');
+    assert.ok(pdpTsx.includes('<main'), 'PdpView wraps product detail in semantic <main>');
+    assert.ok(cartTsx.includes('<main'), 'CartPage wraps bag states in semantic <main>');
+    assert.ok(
+      catPageTsx.includes('headingLevel={cmsSections && cmsSections.length > 0 ? 1 : 2}'),
+      'CategoryPlpPage prevents duplicate H1 beneath CategoryHeroBanner'
+    );
+  });
+
+  it('implements sitemap, robots, Schema.org JSON-LD, duplicate title guard, and private route noindex', () => {
+    const seoTs = readSrc('src/lib/seo.ts');
+    const robotsTs = readSrc('src/app/robots.ts');
+    const sitemapTs = readSrc('src/app/sitemap.ts');
+    const homeTsx = readSrc('src/app/page.tsx');
+    const pdpPageTsx = readSrc('src/app/product/[handle]/page.tsx');
+    const catPageTsx = readSrc('src/app/category/[handle]/page.tsx');
+
+    assert.ok(
+      seoTs.includes('endsWith(`| ${SITE_NAME.toLowerCase()}`)'),
+      'constructMetadata guards against duplicate Ateevra suffix in titles'
+    );
+    assert.ok(
+      robotsTs.includes("disallow: [") && robotsTs.includes("'/cart'") && robotsTs.includes("'/checkout'"),
+      'robots.ts disallows private & admin routes and links sitemap'
+    );
+    assert.ok(sitemapTs.includes('MetadataRoute.Sitemap'), 'sitemap.ts generates typed XML sitemap');
+    assert.ok(homeTsx.includes('orgJsonLd') && homeTsx.includes('webSiteJsonLd'), 'HomePage emits Organization and WebSite JSON-LD');
+    assert.ok(
+      pdpPageTsx.includes("'@type': 'Product'") &&
+        pdpPageTsx.includes("'@type': 'BreadcrumbList'") &&
+        !pdpPageTsx.includes('Gulmohar'),
+      'ProductDetailPage emits Product + BreadcrumbList JSON-LD and removes legacy Gulmohar title suffix'
+    );
+    assert.ok(catPageTsx.includes("'@type': 'CollectionPage'"), 'CategoryPlpPage emits CollectionPage JSON-LD');
+
+    ['cart', 'checkout', 'wishlist', 'account', 'login', 'register'].forEach((privRoute) => {
+      const layoutSrc = readSrc(`src/app/${privRoute}/layout.tsx`);
+      assert.ok(layoutSrc.includes('noIndex: true'), `${privRoute}/layout.tsx marks route noindex`);
+    });
+  });
+});
+
+describe('Phase P17: Marketing Attribution, Opt-In Consent, Leads & Super Admin Analytics', () => {
+  const baseDir = path.join(__dirname, '..');
+  const readSrc = (relPath) => fs.readFileSync(path.join(baseDir, relPath), 'utf8');
+
+  it('enforces Consent Mode v2 denied defaults, withdraws cookies cleanly, and preserves UTM params on replaceState', () => {
+    const ctxSrc = readSrc('src/context/analytics-context.tsx');
+    const consentApiSrc = readSrc('src/app/api/analytics/consent/route.ts');
+    const collectApiSrc = readSrc('src/app/api/analytics/collect/route.ts');
+    const plpSrc = readSrc('src/components/plp/interactive-plp-view.tsx');
+    const mobileSearchSrc = readSrc('src/components/search/mobile-search-view.tsx');
+
+    assert.ok(ctxSrc.includes("'consent', 'default'"), 'Initializes Consent Mode v2 default state');
+    assert.ok(ctxSrc.includes('consent.analytics || consent.marketing'), 'Gates GA4 script loading strictly behind opt-in consent');
+    assert.ok(ctxSrc.includes('send_page_view: false'), 'Disables automatic GA4 page_view to prevent SPA duplicate views');
+    assert.ok(consentApiSrc.includes('res.cookies.delete(ATEEVRA_VISITOR_COOKIE)'), 'Deletes visitor cookie on consent rejection/withdrawal');
+    assert.ok(collectApiSrc.includes('ANALYTICS_CONSENT_NOT_GRANTED'), 'Refuses analytics collection without opt-in consent');
+    assert.ok(!collectApiSrc.includes('GA4_API_SECRET'), 'Never exposes GA4 API secret in storefront browser endpoints');
+    assert.ok(plpSrc.includes('window.location.search'), 'InteractivePlpView preserves existing UTM/click query params on filter sync');
+    assert.ok(mobileSearchSrc.includes('window.location.search'), 'MobileSearchView preserves existing UTM/click query params on query sync');
+  });
+
+  it('wires non-blocking server attribution hooks across auth, cart, checkout, webhooks, cancel & newsletter leads', () => {
+    const otpVerifySrc = readSrc('src/app/api/auth/otp/verify/route.ts');
+    const cartItemsSrc = readSrc('src/app/api/cart/items/route.ts');
+    const checkoutServiceSrc = readSrc('src/lib/checkout/checkout-service.ts');
+    const cancelOrderSrc = readSrc('src/app/api/account/orders/[id]/cancel/route.ts');
+    const leadsApiSrc = readSrc('src/app/api/leads/route.ts');
+    const newsletterSrc = readSrc('src/components/analytics/footer-newsletter.tsx');
+
+    assert.ok(otpVerifySrc.includes('forwardCustomerAttributionNonBlocking'), 'Links customer attribution on OTP verify/register');
+    assert.ok(cartItemsSrc.includes('forwardCartAttributionNonBlocking'), 'Links cart attribution on item addition');
+    assert.ok(checkoutServiceSrc.includes('forwardOrderConversionNonBlocking'), 'Records authoritative order conversion cleanly');
+    assert.ok(cancelOrderSrc.includes('forwardOrderConversionStatusNonBlocking'), 'Transitions conversion status cleanly on cancel');
+    assert.ok(leadsApiSrc.includes('MARKETING_OPT_IN_REQUIRED'), 'Requires explicit marketingOptIn consent for newsletter leads');
+    assert.ok(newsletterSrc.includes("leadType: 'newsletter_subscription'"), 'Footer newsletter submits typed lead with explicit consent');
+  });
+
+  it('protects Super Admin analytics UI with SSR session check and avoids client secret leakage', () => {
+    const adminPageSrc = readSrc('src/app/admin/analytics/page.tsx');
+    const adminHeaderSrc = readSrc('src/components/layout/admin-header.tsx');
+    const envTsSrc = readSrc('src/config/env.ts');
+
+    assert.ok(adminPageSrc.includes("requireSuperAdminServerSession('/admin/analytics')"), 'Enforces SSR Super Admin MFA session check');
+    assert.ok(adminHeaderSrc.includes("href: '/admin/analytics'"), 'Exposes Analytics tab inside Super Admin navigation');
+    assert.ok(!envTsSrc.includes('GA4_API_SECRET'), 'Keeps GA4 server secrets isolated out of storefront public config');
   });
 });
 

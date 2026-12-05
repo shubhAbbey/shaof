@@ -12,6 +12,9 @@ Repository reconciliation; ownership architecture; separate customer/admin/merch
 ## Deferred to MVP-3
 Carrier-specific shipping APIs, tracking webhooks/live tracking/ETA, carrier performance analytics, customer behavioral analytics and funnel tracking. Do not simulate these in MVP-2.
 
+> **Governance Addendum (2026-12-05 — Approved Analytics Scope):**  
+> By explicit project owner approval (`docs/analytics/ATEEVRA_ANALYTICS_IMPLEMENTATION_ROADMAP.md`), a controlled first-party marketing attribution foundation, opt-in consent & GA4 integration, lead/cart/order attribution, and basic Super Admin Analytics views (`Overview`, `Traffic Acquisition`, `Campaign Performance`, `Landing Pages`, `Leads & Conversions`, and `Archive Exports`) are approved as an additive analytics programme. Existing `M2-00` through `M2-23` acceptance criteria remain unchanged; advanced configurable dashboards, saved reports, campaign CRUD builders, UTM generators, custom attribution model configuration, ad-spend imports, and scheduled reports remain deferred to future MVP Phase 2 / MVP-3 work.
+
 ## Dependencies
 M2-00–04 foundation; M2-05–08 identity/merchant approval; M2-09–14 commerce operations; M2-15–19 CMS/support/dashboards/settings; M2-20–23 security/testing/release. Do not skip gates.
 

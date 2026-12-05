@@ -3,6 +3,7 @@ import { requireAuth } from '../../../../lib/auth/auth-guard';
 import { CheckoutService } from '../../../../lib/checkout/checkout-service';
 import { SessionService } from '../../../../lib/auth/session-service';
 import { CART_COOKIE_NAME } from '@ecom/types';
+import { extractAnalyticsContextFromRequest } from '../../../../lib/analytics/server-analytics';
 
 /**
  * POST /api/checkout/complete-cod
@@ -62,13 +63,15 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Complete cart into Medusa Order with genuine manual/COD payment semantics
+    const analyticsCtx = extractAnalyticsContextFromRequest(req);
     const completionResult = await CheckoutService.completeCart(
       cartId,
       {
         provider: 'system_manual',
         isCod: true,
       },
-      customer.id
+      customer.id,
+      analyticsCtx
     );
 
     if (!completionResult.success) {

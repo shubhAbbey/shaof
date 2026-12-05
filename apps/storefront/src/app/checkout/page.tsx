@@ -1,16 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ShieldCheck,
   MapPin,
-  Truck,
   CreditCard,
   Banknote,
   CheckCircle2,
+  Check,
   AlertCircle,
   ShoppingBag,
   ArrowLeft,
@@ -19,14 +19,20 @@ import {
   Smartphone,
   Landmark,
   Zap,
+  Edit2,
+  Clock,
+  RefreshCw,
+  XCircle,
 } from 'lucide-react';
 import { Container } from '../../components/ui/container';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { AteevraLoader } from '../../components/ui/ateevra-loader';
+import { CmsSupportCard } from '../../components/checkout/cms-support-card';
 import { useCart } from '../../context/cart-context';
 import { useAuth } from '../../context/auth-context';
 import { useAddress } from '../../context/address-context';
+import { useAnalytics } from '../../context/analytics-context';
 import { ShippingSelector } from '../../components/cart';
 import { formatINR } from '../../lib/utils';
 import type { CheckoutPaymentMethodType } from '@ecom/types';
@@ -39,18 +45,100 @@ declare global {
 }
 
 export type OnlinePaymentSubMethod = 'upi' | 'card' | 'netbanking';
+export type PaymentUiState =
+  | 'idle'
+  | 'initiating'
+  | 'gateway_open'
+  | 'verifying'
+  | 'cancelled'
+  | 'failed'
+  | 'pending';
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { isAuthenticated, customer, openLogin } = useAuth();
   const { selectedAddress, addresses, openAddressDrawer } = useAddress();
   const { cart, itemCount, subtotal, total, isLoading, refreshCart } = useCart();
+  const { trackEvent } = useAnalytics();
+  const beginCheckoutRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !cart?.id || !cart.items?.length) return;
+    if (beginCheckoutRef.current === cart.id) return;
+    beginCheckoutRef.current = cart.id;
+    trackEvent('begin_checkout', {
+      cartId: cart.id,
+      eventIdempotencyKey: `begin_checkout:${cart.id}`,
+      gaParams: {
+        currency: 'INR',
+        value: Number(cart.total || 0),
+        items: cart.items.map((it) => ({
+          item_id: it.productId || it.variantId,
+          item_name: it.title,
+          price: Number(it.unitPrice || 0),
+          quantity: it.quantity,
+        })),
+      },
+    });
+  }, [isAuthenticated, cart, trackEvent]);
 
   const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethodType>('razorpay');
   const [selectedSubMethod, setSelectedSubMethod] = useState<OnlinePaymentSubMethod | null>('upi');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentUiState, setPaymentUiState] = useState<PaymentUiState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sdkReady, setSdkReady] = useState(false);
+  const [codAvailable, setCodAvailable] = useState<boolean | null>(null);
+  const [methodsLoading, setMethodsLoading] = useState<boolean>(true);
+  const lastSyncedAddrIdRef = useRef<string | null>(selectedAddress?.id ?? null);
+  const isSubmittingRef = useRef<boolean>(false);
+
+  // Fetch backend-confirmed available payment methods & COD availability for cart context
+  useEffect(() => {
+    if (!isAuthenticated || !cart?.id) {
+      setMethodsLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+    async function loadPaymentMethods() {
+      setMethodsLoading(true);
+      try {
+        const res = await fetch('/api/checkout/methods', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data.success) {
+            const isCodOk = Boolean(data.codAvailable);
+            setCodAvailable(isCodOk);
+            if (!isCodOk) {
+              setPaymentMethod((prev) => (prev === 'cod' ? 'razorpay' : prev));
+              setSelectedSubMethod((prev) => prev || 'upi');
+            }
+          }
+        }
+      } catch {
+        // Leave backend enforcement authoritative on submit
+      } finally {
+        if (isMounted) setMethodsLoading(false);
+      }
+    }
+
+    loadPaymentMethods();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, cart?.id, cart?.total]);
+
+  // Sync cart & recalculate shipping options once when the user switches address on checkout
+  useEffect(() => {
+    const nextAddrId = selectedAddress?.id ?? null;
+    if (nextAddrId && nextAddrId !== lastSyncedAddrIdRef.current) {
+      lastSyncedAddrIdRef.current = nextAddrId;
+      refreshCart();
+    } else if (!nextAddrId) {
+      lastSyncedAddrIdRef.current = null;
+    }
+  }, [selectedAddress?.id, refreshCart]);
 
   // 1. Dynamically load Razorpay standard checkout SDK script
   useEffect(() => {
@@ -82,7 +170,7 @@ export default function CheckoutPage() {
       <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/30">
         <Container size="sm">
           <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-md mx-auto">
-            <div className="h-20 w-20 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
+            <div className="h-20 w-20 rounded-lg bg-brand-50 text-semantic-primary flex items-center justify-center mx-auto">
               <Lock className="h-10 w-10" />
             </div>
             <div className="space-y-2">
@@ -138,7 +226,7 @@ export default function CheckoutPage() {
       <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/30">
         <Container size="md">
           <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-md mx-auto">
-            <div className="h-20 w-20 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
+            <div className="h-20 w-20 rounded-full bg-brand-50 text-semantic-primary flex items-center justify-center mx-auto">
               <ShoppingBag className="h-10 w-10" />
             </div>
             <div className="space-y-2">
@@ -180,16 +268,40 @@ export default function CheckoutPage() {
       : null;
   const hasShippingMethod = cart.shippingMethods && cart.shippingMethods.length > 0;
 
-  // 5. Checkout Submission Handlers
+  // 5. Checkout Submission Handlers (with synchronous duplicate-click prevention)
   const handleProceedToPayment = async () => {
+    if (isSubmittingRef.current || isProcessing) {
+      return;
+    }
+
     setErrorMessage(null);
 
     // Prerequisite 1: Address check
     if (!deliveryAddress || !isAddressValid(deliveryAddress)) {
       setErrorMessage('Please select or add a delivery address to continue.');
+      document.getElementById('checkout-address-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       openAddressDrawer(addresses.length > 0 ? 'list' : 'add');
       return;
     }
+
+    // Prerequisite 2: Shipping Method check
+    if (!hasShippingMethod) {
+      setErrorMessage('Please select a shipping delivery method.');
+      document.getElementById('checkout-shipping-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    // Prerequisite 3: COD confirmation guard when backend disables COD
+    if (paymentMethod === 'cod' && codAvailable === false) {
+      setErrorMessage('Cash on Delivery is unavailable for this order. Please choose an online payment option.');
+      setPaymentMethod('razorpay');
+      setSelectedSubMethod('upi');
+      return;
+    }
+
+    isSubmittingRef.current = true;
+    setIsProcessing(true);
+    setPaymentUiState('initiating');
 
     // Ensure delivery address is attached to cart before initiating payment
     if (
@@ -209,15 +321,23 @@ export default function CheckoutPage() {
       }
     }
 
-    // Prerequisite 2: Shipping Method check
-    if (!hasShippingMethod) {
-      setErrorMessage('Please select a shipping delivery method.');
-      return;
-    }
-
-    setIsProcessing(true);
-
     try {
+      trackEvent('add_shipping_info', {
+        cartId: cart.id,
+        gaParams: {
+          currency: 'INR',
+          value: Number(cart.total || 0),
+          shipping_tier: cart.shippingMethods?.[0]?.name || 'standard',
+        },
+      });
+      trackEvent('add_payment_info', {
+        cartId: cart.id,
+        gaParams: {
+          currency: 'INR',
+          value: Number(cart.total || 0),
+          payment_type: paymentMethod,
+        },
+      });
       // Step A: Initiate Payment Session via BFF
       const initRes = await fetch('/api/checkout/initiate', {
         method: 'POST',
@@ -233,6 +353,7 @@ export default function CheckoutPage() {
 
       // Step B1: Handle Cash on Delivery (COD)
       if (paymentMethod === 'cod') {
+        setPaymentUiState('verifying');
         const codRes = await fetch('/api/checkout/complete-cod', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -244,7 +365,7 @@ export default function CheckoutPage() {
           throw new Error(codData.message || codData.error || 'Failed to place COD order.');
         }
 
-        // Clean active cart state and navigate to success page
+        // Clean active cart state and navigate to authoritative result page
         await refreshCart();
         router.push(`/checkout/success?orderId=${encodeURIComponent(codData.orderId || codData.order?.id)}&method=cod`);
         return;
@@ -260,11 +381,12 @@ export default function CheckoutPage() {
 
         // If standard Razorpay modal is loaded AND real credentials configured
         if (typeof window !== 'undefined' && window.Razorpay && !isPlaceholderKey) {
+          setPaymentUiState('gateway_open');
           const options = {
             key: rzpOrder.keyId,
             amount: rzpOrder.amount,
             currency: rzpOrder.currency || 'INR',
-            name: 'Ateevra MVP',
+            name: 'ATEEVRA',
             description: `Order Checkout (${itemCount} items)`,
             order_id: rzpOrder.id,
             prefill: {
@@ -274,11 +396,12 @@ export default function CheckoutPage() {
               method: selectedSubMethod || undefined,
             },
             theme: {
-              color: '#d97706', // Brand amber/gold
+              color: '#881337',
             },
             handler: async (response: any) => {
+              setPaymentUiState('verifying');
               try {
-                // Verify signature on server
+                // Verify signature & payment status strictly on server before marking paid
                 const verifyRes = await fetch('/api/checkout/verify', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
@@ -292,31 +415,39 @@ export default function CheckoutPage() {
                 const verifyData = await verifyRes.json();
 
                 if (!verifyRes.ok || !verifyData.success) {
-                  throw new Error(verifyData.message || 'Payment signature verification failed.');
+                  throw new Error(verifyData.message || 'Payment verification failed.');
                 }
 
                 await refreshCart();
                 router.push(`/checkout/success?orderId=${encodeURIComponent(verifyData.orderId || verifyData.order?.id)}&method=razorpay`);
               } catch (err: any) {
-                setErrorMessage(err.message || 'Payment verification failed. Please try again.');
+                setPaymentUiState('failed');
+                setErrorMessage(err.message || 'Payment verification failed. Please retry or contact support.');
                 setIsProcessing(false);
+                isSubmittingRef.current = false;
               }
             },
             modal: {
               ondismiss: () => {
+                setPaymentUiState('cancelled');
+                setErrorMessage('Payment was cancelled before completion. Your shopping bag is safe — retry when ready.');
                 setIsProcessing(false);
+                isSubmittingRef.current = false;
               },
             },
           };
 
           const rzpInstance = new window.Razorpay(options);
           rzpInstance.on('payment.failed', (response: any) => {
+            setPaymentUiState('failed');
             setErrorMessage(response.error?.description || 'Payment failed at gateway. Your bag is intact, please retry.');
             setIsProcessing(false);
+            isSubmittingRef.current = false;
           });
           rzpInstance.open();
         } else {
-          // Resilient test mode / SDK offline fallback
+          // Resilient sandbox/test mode verification via authoritative server endpoint
+          setPaymentUiState('verifying');
           const mockPaymentId = `pay_mock_${Date.now()}`;
 
           const verifyRes = await fetch('/api/checkout/verify', {
@@ -340,8 +471,10 @@ export default function CheckoutPage() {
         }
       }
     } catch (err: any) {
+      setPaymentUiState('failed');
       setErrorMessage(err.message || 'An unexpected error occurred during checkout.');
       setIsProcessing(false);
+      isSubmittingRef.current = false;
     }
   };
 
@@ -375,9 +508,82 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {/* 3-Step Checkout Progress Stepper (Panel 6 Alignment) */}
+          <nav
+            aria-label="Checkout progress"
+            data-testid="checkout-progress-stepper"
+            className="bg-white rounded-lg border border-gray-100 px-4 py-3.5 shadow-xs"
+          >
+            <ol className="flex items-center justify-between max-w-2xl mx-auto">
+              {[
+                {
+                  id: 'checkout-address-step',
+                  number: 1,
+                  label: 'Address',
+                  completed: Boolean(deliveryAddress),
+                  active: !deliveryAddress,
+                },
+                {
+                  id: 'checkout-shipping-step',
+                  number: 2,
+                  label: 'Delivery',
+                  completed: Boolean(deliveryAddress && hasShippingMethod),
+                  active: Boolean(deliveryAddress && !hasShippingMethod),
+                },
+                {
+                  id: 'checkout-payment-step',
+                  number: 3,
+                  label: 'Payment',
+                  completed: false,
+                  active: Boolean(deliveryAddress && hasShippingMethod),
+                },
+              ].map((step, idx, arr) => {
+                const isHighlighted = step.completed || step.active;
+                return (
+                  <React.Fragment key={step.id}>
+                    <li className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          document.getElementById(step.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        }
+                        className="flex items-center gap-2 group focus:outline-none focus-visible:ring-2 focus-visible:ring-semantic-focus-ring rounded-lg px-1 py-0.5"
+                      >
+                        <span
+                          className={`h-6 w-6 rounded-full text-xs font-bold flex items-center justify-center transition-colors ${
+                            isHighlighted
+                              ? 'bg-semantic-primary text-white'
+                              : 'border border-gray-300 bg-white text-gray-500'
+                          }`}
+                        >
+                          {step.completed ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : step.number}
+                        </span>
+                        <span
+                          className={`text-xs sm:text-sm font-semibold transition-colors ${
+                            isHighlighted ? 'text-gray-900' : 'text-gray-500'
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </button>
+                    </li>
+                    {idx < arr.length - 1 && (
+                      <div
+                        aria-hidden="true"
+                        className={`flex-1 h-0.5 mx-2 sm:mx-4 rounded-full transition-colors ${
+                          step.completed ? 'bg-semantic-primary' : 'bg-gray-200'
+                        }`}
+                      />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </ol>
+          </nav>
+
           {/* Error Banner */}
           {errorMessage && (
-            <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 text-red-800 border border-red-100 text-sm">
+            <div role="alert" className="flex items-center gap-3 p-4 rounded-lg bg-red-50 text-red-800 border border-red-100 text-sm">
               <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
               <span className="flex-1 font-medium">{errorMessage}</span>
               <button
@@ -396,13 +602,14 @@ export default function CheckoutPage() {
             <div className="lg:col-span-8 space-y-6">
               {/* Step 1: Delivery Address */}
               <div
+                id="checkout-address-step"
                 data-testid="checkout-address-step"
-                className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-4"
+                className="bg-white rounded-lg p-5 sm:p-6 shadow-xs border border-gray-100 space-y-4 scroll-mt-24"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="h-6 w-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">
-                      1
+                    <span className="h-6 w-6 rounded-full bg-semantic-primary text-white text-xs font-bold flex items-center justify-center">
+                      {deliveryAddress ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : '1'}
                     </span>
                     <h2 className="text-base font-bold text-gray-900">Delivery Address</h2>
                   </div>
@@ -411,8 +618,9 @@ export default function CheckoutPage() {
                     <Button
                       variant="outline"
                       size="sm"
+                      data-testid="checkout-change-address-btn"
                       onClick={() => openAddressDrawer('list')}
-                      className="text-xs font-bold text-brand-600 border-gray-200 hover:bg-brand-50 rounded-lg"
+                      className="text-xs font-bold text-semantic-primary border-gray-200 hover:bg-brand-50 rounded-lg"
                     >
                       Change
                     </Button>
@@ -421,9 +629,9 @@ export default function CheckoutPage() {
 
                 {deliveryAddress ? (
                   <div className="flex items-start gap-3 bg-gray-50/60 p-4 rounded-lg border border-gray-100">
-                    <MapPin className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
+                    <MapPin className="h-5 w-5 text-semantic-primary shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-bold text-gray-900">{deliveryAddress.fullName}</p>
                         {deliveryAddress.addressType && (
                           <Badge variant="secondary" size="sm" className="capitalize text-[10px] bg-gray-200/80">
@@ -452,6 +660,7 @@ export default function CheckoutPage() {
                     <Button
                       variant="primary"
                       size="sm"
+                      data-testid="checkout-select-address-btn"
                       onClick={() => openAddressDrawer(addresses.length > 0 ? 'list' : 'add')}
                       leftIcon={<Plus className="h-3.5 w-3.5" />}
                       className="font-bold shrink-0 rounded-lg"
@@ -464,27 +673,29 @@ export default function CheckoutPage() {
 
               {/* Step 2: Shipping Method */}
               <div
+                id="checkout-shipping-step"
                 data-testid="checkout-shipping-step"
-                className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-4"
+                className="bg-white rounded-lg p-5 sm:p-6 shadow-xs border border-gray-100 space-y-4 scroll-mt-24"
               >
                 <div className="flex items-center gap-2.5 border-b border-gray-100 pb-3">
-                  <span className="h-6 w-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">
-                    2
+                  <span className="h-6 w-6 rounded-full bg-semantic-primary text-white text-xs font-bold flex items-center justify-center">
+                    {deliveryAddress && hasShippingMethod ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : '2'}
                   </span>
                   <h2 className="text-base font-bold text-gray-900">Delivery Method</h2>
                 </div>
 
-                <ShippingSelector />
+                <ShippingSelector embedded />
               </div>
 
               {/* Step 3: Payment Method */}
               <div
+                id="checkout-payment-step"
                 data-testid="checkout-payment-step"
-                className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-4"
+                className="bg-white rounded-lg p-5 sm:p-6 shadow-xs border border-gray-100 space-y-4 scroll-mt-24"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="h-6 w-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">
+                    <span className="h-6 w-6 rounded-full bg-semantic-primary text-white text-xs font-bold flex items-center justify-center">
                       3
                     </span>
                     <h2 className="text-base font-bold text-gray-900">Payment Option</h2>
@@ -495,13 +706,66 @@ export default function CheckoutPage() {
                   </span>
                 </div>
 
+                {/* Live Payment Handoff / Verification / Cancelled / Failed State Feedback */}
+                {paymentUiState !== 'idle' && (
+                  <div
+                    role="status"
+                    data-testid="checkout-payment-state-banner"
+                    className={`rounded-lg border p-3.5 text-xs flex items-start gap-3 ${
+                      paymentUiState === 'failed'
+                        ? 'border-red-200 bg-red-50 text-red-900'
+                        : paymentUiState === 'cancelled' || paymentUiState === 'pending'
+                        ? 'border-amber-200 bg-amber-50 text-amber-900'
+                        : 'border-brand-200 bg-brand-50/40 text-gray-900'
+                    }`}
+                  >
+                    {paymentUiState === 'failed' ? (
+                      <XCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                    ) : paymentUiState === 'cancelled' || paymentUiState === 'pending' ? (
+                      <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AteevraLoader size="xs" className="shrink-0 mt-0.5" />
+                    )}
+                    <div className="flex-1 space-y-1">
+                      <p className="font-bold">
+                        {paymentUiState === 'initiating' && 'Preparing secure payment session...'}
+                        {paymentUiState === 'gateway_open' && 'Payment Window Open'}
+                        {paymentUiState === 'verifying' && 'Verifying Payment with Server...'}
+                        {paymentUiState === 'cancelled' && 'Payment Cancelled'}
+                        {paymentUiState === 'failed' && 'Payment Attempt Failed'}
+                        {paymentUiState === 'pending' && 'Payment Verification Pending'}
+                      </p>
+                      <p className="text-[11px] opacity-90">
+                        {paymentUiState === 'initiating' && 'Confirming order totals and stock before handing off to the payment gateway.'}
+                        {paymentUiState === 'gateway_open' && 'Complete payment in the secure Razorpay window. Do not refresh or press Back.'}
+                        {paymentUiState === 'verifying' && 'Waiting for trusted server confirmation before finalizing your order.'}
+                        {(paymentUiState === 'cancelled' || paymentUiState === 'failed' || paymentUiState === 'pending') &&
+                          (errorMessage || 'You can retry payment or select another payment option below.')}
+                      </p>
+                    </div>
+                    {(paymentUiState === 'cancelled' || paymentUiState === 'failed') && !isProcessing && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-testid="checkout-retry-payment-btn"
+                        onClick={handleProceedToPayment}
+                        leftIcon={<RefreshCw className="h-3 w-3" />}
+                        className="shrink-0 text-xs font-bold border-current rounded-lg"
+                      >
+                        Retry
+                      </Button>
+                    )}
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   {/* Option 1: UPI (Google Pay, PhonePe, Paytm, QR) */}
                   <label
                     data-testid="payment-method-upi"
                     className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'razorpay' && selectedSubMethod === 'upi'
-                        ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
+                        ? 'border-semantic-primary bg-brand-50/30 ring-1 ring-semantic-primary'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
                     }`}
                   >
@@ -510,11 +774,12 @@ export default function CheckoutPage() {
                       name="paymentOption"
                       value="upi"
                       checked={paymentMethod === 'razorpay' && selectedSubMethod === 'upi'}
+                      disabled={isProcessing}
                       onChange={() => {
                         setPaymentMethod('razorpay');
                         setSelectedSubMethod('upi');
                       }}
-                      className="mt-1 h-4 w-4 text-brand-600 border-gray-300 focus:ring-brand-500"
+                      className="mt-1 h-4 w-4 text-semantic-primary border-gray-300 focus:ring-semantic-focus-ring"
                     />
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center justify-between">
@@ -543,7 +808,7 @@ export default function CheckoutPage() {
                     data-testid="payment-method-card"
                     className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'razorpay' && selectedSubMethod === 'card'
-                        ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
+                        ? 'border-semantic-primary bg-brand-50/30 ring-1 ring-semantic-primary'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
                     }`}
                   >
@@ -552,16 +817,17 @@ export default function CheckoutPage() {
                       name="paymentOption"
                       value="card"
                       checked={paymentMethod === 'razorpay' && selectedSubMethod === 'card'}
+                      disabled={isProcessing}
                       onChange={() => {
                         setPaymentMethod('razorpay');
                         setSelectedSubMethod('card');
                       }}
-                      className="mt-1 h-4 w-4 text-brand-600 border-gray-300 focus:ring-brand-500"
+                      className="mt-1 h-4 w-4 text-semantic-primary border-gray-300 focus:ring-semantic-focus-ring"
                     />
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4 text-brand-600" />
+                          <CreditCard className="h-4 w-4 text-semantic-primary" />
                           <span className="text-sm font-bold text-gray-900">
                             Credit / Debit Cards
                           </span>
@@ -585,7 +851,7 @@ export default function CheckoutPage() {
                     data-testid="payment-method-netbanking"
                     className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
                       paymentMethod === 'razorpay' && selectedSubMethod === 'netbanking'
-                        ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
+                        ? 'border-semantic-primary bg-brand-50/30 ring-1 ring-semantic-primary'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
                     }`}
                   >
@@ -594,11 +860,12 @@ export default function CheckoutPage() {
                       name="paymentOption"
                       value="netbanking"
                       checked={paymentMethod === 'razorpay' && selectedSubMethod === 'netbanking'}
+                      disabled={isProcessing}
                       onChange={() => {
                         setPaymentMethod('razorpay');
                         setSelectedSubMethod('netbanking');
                       }}
-                      className="mt-1 h-4 w-4 text-brand-600 border-gray-300 focus:ring-brand-500"
+                      className="mt-1 h-4 w-4 text-semantic-primary border-gray-300 focus:ring-semantic-focus-ring"
                     />
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center justify-between">
@@ -618,53 +885,82 @@ export default function CheckoutPage() {
                     </div>
                   </label>
 
-                  {/* Option 4: Cash on Delivery (COD) */}
-                  <label
-                    data-testid="payment-method-cod"
-                    className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
-                      paymentMethod === 'cod'
-                        ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentOption"
-                      value="cod"
-                      checked={paymentMethod === 'cod'}
-                      onChange={() => {
-                        setPaymentMethod('cod');
-                        setSelectedSubMethod(null);
-                      }}
-                      className="mt-1 h-4 w-4 text-brand-600 border-gray-300 focus:ring-brand-500"
-                    />
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Banknote className="h-4 w-4 text-gray-700" />
-                          <span className="text-sm font-bold text-gray-900">
-                            Cash on Delivery (COD)
-                          </span>
-                        </div>
-                        <Badge variant="secondary" size="sm" className="text-[10px]">
-                          Pay on Delivery
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-gray-500">
-                        Pay in cash or via UPI QR code directly to the courier executive upon delivery.
-                      </p>
+                  {/* Option 4: Cash on Delivery (COD) — rendered only when backend confirms availability */}
+                  {methodsLoading ? (
+                    <div
+                      data-testid="payment-method-cod-loading"
+                      className="flex items-center gap-3 p-4 rounded-lg border border-gray-100 bg-gray-50 text-xs text-gray-500"
+                    >
+                      <AteevraLoader size="xs" />
+                      <span>Checking Cash on Delivery availability for your order...</span>
                     </div>
-                  </label>
+                  ) : codAvailable !== false ? (
+                    <label
+                      data-testid="payment-method-cod"
+                      className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
+                        paymentMethod === 'cod'
+                          ? 'border-semantic-primary bg-brand-50/30 ring-1 ring-semantic-primary'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentOption"
+                        value="cod"
+                        checked={paymentMethod === 'cod'}
+                        disabled={isProcessing}
+                        onChange={() => {
+                          setPaymentMethod('cod');
+                          setSelectedSubMethod(null);
+                        }}
+                        className="mt-1 h-4 w-4 text-semantic-primary border-gray-300 focus:ring-semantic-focus-ring"
+                      />
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Banknote className="h-4 w-4 text-gray-700" />
+                            <span className="text-sm font-bold text-gray-900">
+                              Cash on Delivery (COD)
+                            </span>
+                          </div>
+                          <Badge variant="secondary" size="sm" className="text-[10px]">
+                            Pay on Delivery
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-gray-500">
+                          Pay in cash or via UPI QR code directly to the courier executive upon delivery.
+                        </p>
+                      </div>
+                    </label>
+                  ) : (
+                    <div
+                      data-testid="payment-method-cod-unavailable"
+                      className="flex items-center gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50 text-xs text-gray-600"
+                    >
+                      <Banknote className="h-4 w-4 text-gray-400 shrink-0" />
+                      <span>Cash on Delivery is currently unavailable for this order. Please pay securely online.</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* Right Column: Authoritative Order Summary & CTA (4 Cols) */}
-            <div className="lg:col-span-4 space-y-4 sticky top-24">
-              <div className="bg-white rounded-lg p-6 shadow-xs border border-gray-100 space-y-5">
-                <h2 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">
-                  Order Summary ({itemCount} items)
-                </h2>
+            <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+              <div className="bg-white rounded-lg p-5 sm:p-6 shadow-xs border border-gray-100 space-y-5">
+                <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                  <h2 className="text-lg font-bold text-gray-900">
+                    Order Summary ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+                  </h2>
+                  <Link
+                    href="/cart"
+                    data-testid="checkout-edit-bag-link"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-semantic-primary hover:underline"
+                  >
+                    <Edit2 className="h-3 w-3" />
+                    <span>Edit Bag</span>
+                  </Link>
+                </div>
 
                 {/* Items List Preview */}
                 <div className="max-h-48 overflow-y-auto divide-y divide-gray-50 pr-1 space-y-2">
@@ -730,7 +1026,7 @@ export default function CheckoutPage() {
 
                   <div className="border-t border-gray-100 pt-3 flex justify-between items-baseline text-sm">
                     <span className="font-bold text-gray-900">Total Amount</span>
-                    <span data-testid="checkout-total-amount" className="text-xl font-black text-brand-600">
+                    <span data-testid="checkout-total-amount" className="text-xl font-black text-semantic-primary">
                       {formatINR(total)}
                     </span>
                   </div>
@@ -748,7 +1044,11 @@ export default function CheckoutPage() {
                   {isProcessing ? (
                     <span className="flex items-center justify-center gap-2">
                       <AteevraLoader size="xs" variant="white" className="shrink-0" />
-                      Processing Order...
+                      {paymentUiState === 'verifying'
+                        ? 'Verifying Payment...'
+                        : paymentUiState === 'gateway_open'
+                        ? 'Awaiting Payment...'
+                        : 'Processing Order...'}
                     </span>
                   ) : paymentMethod === 'razorpay' ? (
                     selectedSubMethod === 'upi' ? (
@@ -769,6 +1069,8 @@ export default function CheckoutPage() {
                   <ShieldCheck className="h-4 w-4" />
                   <span>256-Bit SSL Encrypted & Verified</span>
                 </div>
+
+                <CmsSupportCard compact />
               </div>
             </div>
           </div>
@@ -785,7 +1087,7 @@ export default function CheckoutPage() {
             <span className="text-[11px] text-gray-500 font-medium">
               Total ({itemCount} {itemCount === 1 ? 'item' : 'items'})
             </span>
-            <span data-testid="checkout-mobile-total-amount" className="text-lg font-black text-brand-600">
+            <span data-testid="checkout-mobile-total-amount" className="text-lg font-black text-semantic-primary">
               {formatINR(total)}
             </span>
           </div>
@@ -800,7 +1102,11 @@ export default function CheckoutPage() {
             {isProcessing ? (
               <span className="flex items-center gap-1.5">
                 <AteevraLoader size="xs" variant="white" className="shrink-0" />
-                Processing...
+                {paymentUiState === 'verifying'
+                  ? 'Verifying...'
+                  : paymentUiState === 'gateway_open'
+                  ? 'Awaiting...'
+                  : 'Processing...'}
               </span>
             ) : paymentMethod === 'razorpay' ? (
               selectedSubMethod === 'upi' ? (

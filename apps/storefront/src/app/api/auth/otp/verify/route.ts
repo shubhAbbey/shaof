@@ -3,6 +3,11 @@ import { OtpService } from '../../../../../lib/auth/otp-service';
 import { SessionService, SESSION_COOKIE_NAME, SESSION_TTL_SECONDS } from '../../../../../lib/auth/session-service';
 import { MedusaCartService } from '../../../../../lib/cart/medusa-cart-service';
 import { CART_COOKIE_NAME, CART_COOKIE_MAX_AGE } from '@ecom/types';
+import {
+  extractAnalyticsContextFromRequest,
+  forwardCartAttributionNonBlocking,
+  forwardCustomerAttributionNonBlocking,
+} from '../../../../../lib/analytics/server-analytics';
 
 export async function POST(req: NextRequest) {
   try {
@@ -51,6 +56,24 @@ export async function POST(req: NextRequest) {
     }
 
     const activeCart = mergeResult?.cart || null;
+
+    // Non-blocking first-party customer & merged-cart attribution persistence
+    const analyticsCtx = extractAnalyticsContextFromRequest(req);
+    forwardCustomerAttributionNonBlocking({
+      customerId: savedCustomer.id,
+      visitorId: analyticsCtx.visitorId,
+      sessionId: analyticsCtx.sessionId,
+      isNewRegistration: type === 'register' || !existing.exists,
+    });
+    if (activeCart?.id) {
+      forwardCartAttributionNonBlocking({
+        cartId: activeCart.id,
+        sourceCartId: guestCartId || null,
+        customerId: savedCustomer.id,
+        visitorId: analyticsCtx.visitorId,
+        sessionId: analyticsCtx.sessionId,
+      });
+    }
 
     const response = NextResponse.json(
       {

@@ -63,6 +63,7 @@ export const PromotionalCtaSection: React.FC<PromotionalCtaSectionProps> = ({ se
                   src={imageUrl}
                   alt={section.title}
                   fill
+                  sizes="(max-width: 768px) 100vw, 420px"
                   className="object-cover object-center"
                 />
               </div>

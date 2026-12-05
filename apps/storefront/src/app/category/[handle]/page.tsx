@@ -14,6 +14,11 @@ import {
 import { SectionRenderer } from '../../../components/sections/section-renderer';
 import { SectionErrorBoundary } from '../../../components/sections/section-error-boundary';
 import type { CmsCategoryNavItemDto } from '@ecom/types';
+import { getStrapiMediaUrl } from '../../../lib/strapi-client';
+import { config } from '../../../config';
+import { JsonLd } from '../../../components/seo/json-ld';
+import type { SubcategoryItem } from '../../../components/category/subcategory-rail';
+import type { CategoryCuratedItem } from '../../../components/category/category-curated-rail';
 
 export const revalidate = 60; // ISR revalidation every 60 seconds
 
@@ -72,37 +77,59 @@ export async function generateMetadata({ params }: CategoryPlpProps): Promise<Me
 }
 
 export default async function CategoryPlpPage({ params, searchParams = {} }: CategoryPlpProps) {
-  // 1. Check for CMS dynamic page sections
-  let cmsSections = null;
-  try {
-    const cmsPage = await fetchCmsPage(params.handle);
-    if (cmsPage?.sections && cmsPage.sections.length > 0) {
-      cmsSections = cmsPage.sections;
-    }
-  } catch {
-    // Non-blocking fallback to standard template
+  // 1 & 2. Concurrently fetch CMS page sections, commerce category, and header navigation
+  const [cmsPage, category, cmsNav] = await Promise.all([
+    fetchCmsPage(params.handle).catch(() => null),
+    fetchCategoryByHandle(params.handle),
+    fetchCmsNavigation('header-nav'),
+  ]);
+  const cmsSections = cmsPage?.sections && cmsPage.sections.length > 0 ? cmsPage.sections : null;
+
+  const headerItems = cmsNav?.items as (CmsCategoryNavItemDto & { image?: string })[] | undefined;
+  const subNavMatch = headerItems
+    ?.flatMap((c) => c.groups || [])
+    .flatMap((g) => g.items || [])
+    .find(
+      (item) =>
+        item.href === `/category/${params.handle}` ||
+        item.href?.endsWith(`/category/${params.handle}`)
+    );
+
+  const navCat =
+    headerItems?.find((c) => c.handle === params.handle) ||
+    NAVIGATION_CATEGORIES.find((c) => c.handle === params.handle);
+
+  if (!category && !navCat && !subNavMatch) {
+    notFound();
   }
 
-  // 2. Fetch Category from Commerce Backend or Taxonomy Fallback
-  const category = await fetchCategoryByHandle(params.handle);
+  const categoryName = category?.name || navCat?.name || subNavMatch?.label || params.handle;
+  const categoryDesc = category?.description || '';
+  const categoryBannerRaw = (navCat as any)?.image || (subNavMatch as any)?.image;
+  const categoryBannerUrl = categoryBannerRaw ? getStrapiMediaUrl(categoryBannerRaw) : undefined;
+  const categoryId = category?.id;
 
-  let categoryName = category?.name;
-  let categoryDesc = category?.description;
-  let categoryId = category?.id;
-
-  if (!category) {
-    const cmsNav = await fetchCmsNavigation('header-nav');
-    const headerItems = cmsNav?.items as CmsCategoryNavItemDto[] | undefined;
-    const navCat =
-      headerItems?.find((c) => c.handle === params.handle) ||
-      NAVIGATION_CATEGORIES.find((c) => c.handle === params.handle);
-
-    if (!navCat) {
-      notFound();
+  const subcategoryItems: SubcategoryItem[] = [];
+  if (navCat?.groups) {
+    for (const grp of navCat.groups) {
+      for (const item of grp.items || []) {
+        if (item.label && item.href) {
+          subcategoryItems.push({
+            label: item.label,
+            href: item.href,
+            imageUrl: (item as any).image ? getStrapiMediaUrl((item as any).image) : undefined,
+          });
+        }
+      }
     }
-    categoryName = navCat.name;
-    categoryDesc = `Discover our curated range of ${navCat.name} styles.`;
   }
+
+  const curatedItems: CategoryCuratedItem[] = (navCat?.featured || []).map((feat, idx) => ({
+    id: `featured-${idx}`,
+    title: feat.title,
+    href: feat.href,
+    imageUrl: feat.image ? getStrapiMediaUrl(feat.image) : undefined,
+  }));
 
   // 3. Extract and normalize filter params
   const brands = searchParams.brands
@@ -136,8 +163,27 @@ export default async function CategoryPlpPage({ params, searchParams = {} }: Cat
     offset: 0,
   });
 
+  const baseUrl = config.site.url.replace(/\/+$/, '');
+  const categoryUrl = `${baseUrl}/category/${params.handle}`;
+  const collectionJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${categoryName} Collection`,
+    description: categoryDesc || `Explore the ${categoryName} collection on ${config.site.name}.`,
+    url: categoryUrl,
+  };
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+      { '@type': 'ListItem', position: 2, name: categoryName || params.handle, item: categoryUrl },
+    ],
+  };
+
   return (
     <main className="min-h-screen bg-white">
+      <JsonLd data={[collectionJsonLd, breadcrumbJsonLd]} />
       {/* 4A. Render CMS Dynamic Sections if authored */}
       {cmsSections && cmsSections.length > 0 ? (
         <div className="w-full">
@@ -151,6 +197,7 @@ export default async function CategoryPlpPage({ params, searchParams = {} }: Cat
             title={categoryName || params.handle}
             categoryHandle={params.handle}
             description={categoryDesc}
+            imageUrl={categoryBannerUrl}
             itemCount={totalCount}
           />
 
@@ -158,12 +205,14 @@ export default async function CategoryPlpPage({ params, searchParams = {} }: Cat
           <SubcategoryRail
             categoryHandle={params.handle}
             categoryTitle={`Shop ${categoryName || ''} by Category`}
+            items={subcategoryItems}
           />
 
           {/* Curated Style Edits / Collection Rail */}
           <CategoryCuratedRail
             categoryHandle={params.handle}
             title={`Curated ${categoryName || ''} Edits`}
+            items={curatedItems}
           />
         </>
       )}
@@ -172,6 +221,7 @@ export default async function CategoryPlpPage({ params, searchParams = {} }: Cat
       <PlpView
         title={`${categoryName} Catalog`}
         subtitle={`Explore our complete selection of ${categoryName}. Filter by brand, size, color, or price.`}
+        headingLevel={cmsSections && cmsSections.length > 0 ? 1 : 2}
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Categories', href: '/' },

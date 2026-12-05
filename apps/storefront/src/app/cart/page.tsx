@@ -26,6 +26,7 @@ import { CartSkeleton } from '../../components/ui/skeleton';
 import { useCart } from '../../context/cart-context';
 import { useAuth } from '../../context/auth-context';
 import { useAddress } from '../../context/address-context';
+import { useAnalytics } from '../../context/analytics-context';
 import { ShippingSelector } from '../../components/cart';
 import { formatINR } from '../../lib/utils';
 
@@ -45,6 +46,27 @@ export default function CartPage() {
     removeItem,
     clearError,
   } = useCart();
+  const { trackEvent } = useAnalytics();
+  const trackedCartRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (!cart || !cart.id || cart.items.length === 0) return;
+    if (trackedCartRef.current === `${cart.id}:${cart.items.length}`) return;
+    trackedCartRef.current = `${cart.id}:${cart.items.length}`;
+    trackEvent('view_cart', {
+      cartId: cart.id,
+      gaParams: {
+        currency: 'INR',
+        value: Number(cart.total || 0),
+        items: cart.items.map((it) => ({
+          item_id: it.productId || it.variantId,
+          item_name: it.title,
+          price: Number(it.unitPrice || 0),
+          quantity: it.quantity,
+        })),
+      },
+    });
+  }, [cart, trackEvent]);
 
   const handleCheckout = () => {
     router.push('/checkout');
@@ -67,18 +89,18 @@ export default function CartPage() {
   // 1. Initial Loading Skeleton
   if (isLoading) {
     return (
-      <div className="min-h-[70vh] py-8 bg-gray-50/30">
+      <main className="min-h-[75vh] py-8 bg-gray-50/30">
         <Container size="xl">
           <CartSkeleton />
         </Container>
-      </div>
+      </main>
     );
   }
 
   // 2. Empty Cart State
   if (isEmpty) {
     return (
-      <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/20">
+      <main className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/20">
         <Container size="md">
           <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-lg mx-auto">
             <div className="h-24 w-24 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
@@ -114,14 +136,14 @@ export default function CartPage() {
             </div>
           </div>
         </Container>
-      </div>
+      </main>
     );
   }
 
   // 3. Active Cart Page
   return (
-    <div className="min-h-[75vh] py-8 sm:py-12 bg-gray-50/30">
-      <Container size="xl" className="pb-28 lg:pb-0">
+    <main className="min-h-[75vh] py-8 sm:py-12 bg-gray-50/30">
+      <Container size="xl" className="pb-40 lg:pb-0">
         <div className="space-y-6 sm:space-y-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-5">
@@ -492,10 +514,10 @@ export default function CartPage() {
         </div>
       </Container>
 
-      {/* Mobile Sticky Checkout Action Strip (msite only: lg:hidden) */}
+      {/* Mobile Sticky Checkout Action Strip (msite only, seated cleanly above mobile bottom nav) */}
       <div
         data-testid="cart-mobile-sticky-strip"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 shadow-lg"
+        className="lg:hidden fixed bottom-16 left-0 right-0 z-30 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 shadow-lg"
       >
         <div className="flex items-center justify-between gap-4 max-w-lg mx-auto">
           <div className="flex flex-col">
@@ -519,6 +541,6 @@ export default function CartPage() {
           </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

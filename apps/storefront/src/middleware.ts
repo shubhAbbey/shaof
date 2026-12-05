@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { sanitizeRedirectPath, PROTECTED_ROUTE_PREFIXES, AUTH_ENTRY_ROUTE_PREFIXES } from '@ecom/types';
+import { env } from './config/env';
 
 const SESSION_COOKIE_NAME = 'ecom_session_token';
 const ADMIN_COOKIE_NAME = 'ecom_admin_sess';
 const MERCHANT_COOKIE_NAME = 'ecom_merchant_sess';
 
-const BACKEND_INTERNAL_URL = process.env.MEDUSA_BACKEND_URL || 'http://127.0.0.1:9000';
+const BACKEND_INTERNAL_URL = env.medusaInternalUrl;
 
 /**
  * Checks if the request pathname matches any of the given route prefixes.
@@ -36,9 +37,10 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith('/api')) {
     const origin = req.headers.get('origin') || '';
     const isAllowedOrigin =
-      origin.startsWith('http://localhost:') ||
-      origin.startsWith('http://127.0.0.1:') ||
-      origin === '';
+      origin === '' ||
+      origin === env.siteUrl ||
+      (!env.isProduction &&
+        (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')));
 
     if (req.method === 'OPTIONS') {
       const response = new NextResponse(null, { status: 204 });

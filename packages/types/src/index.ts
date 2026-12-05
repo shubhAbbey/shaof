@@ -3,6 +3,7 @@ export * from './auth';
 export * from './cms';
 export * from './commerce';
 export * from './marketplace';
+export * from './analytics';
 
 export interface ApiResponse<T> {
   success: boolean;

@@ -25,6 +25,7 @@ export interface PlpViewProps {
   };
   emptyTitle?: string;
   emptyDescription?: string;
+  headingLevel?: 1 | 2;
   error?: string;
 }
 
@@ -41,6 +42,7 @@ export const PlpView: React.FC<PlpViewProps> = ({
   contextParams = {},
   emptyTitle,
   emptyDescription,
+  headingLevel = 1,
   error,
 }) => {
   if (error) {
@@ -70,6 +72,7 @@ export const PlpView: React.FC<PlpViewProps> = ({
       contextParams={contextParams}
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
+      headingLevel={headingLevel}
     />
   );
 };

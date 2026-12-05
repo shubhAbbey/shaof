@@ -26,6 +26,7 @@ import { Button } from '../../../../components/ui/button';
 import { Dialog } from '../../../../components/ui/dialog';
 import { OrderItemSkeleton } from '../../../../components/ui/skeleton';
 import { LoginForm } from '../../../../components/auth/login-form';
+import { CmsSupportCard } from '../../../../components/checkout/cms-support-card';
 import { useAuth } from '../../../../context/auth-context';
 import type { OrderDto, ReturnDto, ReturnRequestPayload, RefundMethod, RefundDetailsDto } from '@ecom/types';
 
@@ -133,11 +134,11 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
   // Unauthenticated State: Show Login
   if (!isAuthenticated || !customer) {
     return (
-      <div className="min-h-[75vh] flex items-center justify-center py-12 px-4 bg-gray-50/50">
+      <div className="min-h-[75vh] flex items-center justify-center py-10 sm:py-12 bg-gray-50/50">
         <Container size="sm" className="w-full">
-          <div className="bg-white p-8 sm:p-10 rounded-2xl shadow-xl border border-gray-100 max-w-md mx-auto">
+          <div className="bg-white p-5 sm:p-8 rounded-lg shadow-xs border border-gray-200 max-w-md w-full mx-auto min-w-0">
             <div className="text-center mb-6">
-              <div className="h-12 w-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-2">
+              <div className="h-12 w-12 rounded-full bg-brand-50 text-semantic-primary flex items-center justify-center mx-auto mb-2">
                 <Package className="h-6 w-6" />
               </div>
               <h1 className="text-xl font-bold text-gray-900">Sign In to View Order Details</h1>
@@ -160,8 +161,8 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
         <Container size="lg">
           <div className="max-w-4xl mx-auto space-y-6 animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/3" />
-            <div className="bg-white rounded-2xl p-6 h-64 border border-gray-100" />
-            <div className="bg-white rounded-2xl p-6 h-48 border border-gray-100" />
+            <div className="bg-white rounded-lg p-6 h-64 border border-gray-100" />
+            <div className="bg-white rounded-lg p-6 h-48 border border-gray-100" />
           </div>
         </Container>
       </div>
@@ -173,7 +174,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
     return (
       <div className="min-h-[70vh] py-12 bg-gray-50/40 flex items-center justify-center">
         <Container size="sm">
-          <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-xs text-center space-y-4 max-w-md mx-auto">
+          <div className="bg-white rounded-lg p-8 border border-gray-200 shadow-xs text-center space-y-4 max-w-md mx-auto">
             <AlertCircle className="h-10 w-10 text-red-500 mx-auto" />
             <h2 className="text-lg font-bold text-gray-900">Unable to View Order</h2>
             <p className="text-xs text-gray-500">{error || 'Order not found.'}</p>
@@ -258,7 +259,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
   // Handle Payment Retry
   async function handleRetryPayment() {
-    if (!order) return;
+    if (!order || isRetryingPayment) return;
     setIsRetryingPayment(true);
     setRetryError(null);
 
@@ -278,40 +279,53 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
           key: data.razorpayOrder.keyId,
           amount: data.razorpayOrder.amount,
           currency: data.razorpayOrder.currency,
-          name: 'ECOM Fashion Studio',
-          description: `Payment for Order #${order.id}`,
+          name: 'ATEEVRA',
+          description: `Payment for Order #${order.displayId || order.id}`,
           order_id: data.razorpayOrder.id,
           handler: async function (response: any) {
-            // Verify payment
-            const verifyRes = await fetch('/api/checkout/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
-            });
-            const verifyData = await verifyRes.json();
-            if (verifyData.success) {
-              window.location.reload();
-            } else {
-              setRetryError('Payment verification failed.');
+            try {
+              const verifyRes = await fetch('/api/checkout/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyRes.ok && verifyData.success) {
+                window.location.reload();
+              } else {
+                setRetryError(verifyData.message || 'Payment verification failed.');
+              }
+            } finally {
+              setIsRetryingPayment(false);
             }
+          },
+          modal: {
+            ondismiss: function () {
+              setRetryError('Payment was cancelled before completion. You can retry when ready.');
+              setIsRetryingPayment(false);
+            },
           },
           prefill: {
             name: order.shippingAddress.fullName,
             contact: order.shippingAddress.mobile,
             email: order.email,
           },
-          theme: { color: '#0F172A' },
+          theme: { color: '#881337' },
         };
 
         if (typeof window !== 'undefined' && (window as any).Razorpay) {
           const rzp = new (window as any).Razorpay(options);
+          rzp.on('payment.failed', (resp: any) => {
+            setRetryError(resp?.error?.description || 'Payment failed at gateway. Please retry.');
+            setIsRetryingPayment(false);
+          });
           rzp.open();
+          return;
         } else {
-          // In test/mock mode without CDN script
           setRetryError('Online payment modal not loaded. Please try again.');
         }
       }
@@ -399,7 +413,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
             <div>
               <Link
                 href="/account/orders"
-                className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-brand-600 mb-2"
+                className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-semantic-primary mb-2"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Back to Order History</span>
@@ -451,7 +465,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
           {/* Order Canceled Banner */}
           {isCanceled && (
-            <div className="bg-red-50/80 border border-red-200 rounded-2xl p-4 flex items-center gap-3">
+            <div className="bg-red-50/80 border border-red-200 rounded-lg p-4 flex items-center gap-3">
               <Ban className="h-5 w-5 text-red-600 shrink-0" />
               <div className="text-xs text-red-900">
                 <p className="font-bold text-sm">Order Canceled</p>
@@ -464,7 +478,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
           {/* Payment Retry Banner (if failed/unpaid) */}
           {canRetryPayment && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1 text-xs text-amber-900">
                 <p className="font-bold text-sm">Payment Incomplete</p>
                 <p>Your payment attempt for this order was not completed. You can safely retry online payment now.</p>
@@ -476,7 +490,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
                 size="sm"
                 onClick={handleRetryPayment}
                 isLoading={isRetryingPayment}
-                className="font-bold text-xs shrink-0"
+                className="font-bold text-xs shrink-0 rounded-lg"
               >
                 Retry Payment
               </Button>
@@ -488,7 +502,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
             {/* Left: Items List & Returns */}
             <div className="lg:col-span-2 space-y-6">
               {/* Order Items */}
-              <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs space-y-4">
+              <div className="bg-white rounded-lg p-5 sm:p-6 border border-gray-200 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <h2 className="text-base font-bold text-gray-900">Purchased Items ({order.items.length})</h2>
                   {canRequestReturn && (
@@ -496,8 +510,8 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
                       variant="outline"
                       size="sm"
                       onClick={() => setIsReturnModalOpen(true)}
-                      leftIcon={<RotateCcw className="h-3.5 w-3.5 text-brand-600" />}
-                      className="text-xs font-bold text-brand-600 border-brand-200 hover:bg-brand-50/50"
+                      leftIcon={<RotateCcw className="h-3.5 w-3.5 text-semantic-primary" />}
+                      className="rounded-lg text-xs font-bold text-semantic-primary border-gray-200 hover:bg-brand-50/50"
                     >
                       Request Return
                     </Button>
@@ -511,7 +525,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
                     return (
                       <div key={item.id} className="py-4 flex items-start gap-4 text-xs">
-                        <div className="h-16 w-16 rounded-xl bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center font-bold text-gray-400">
+                        <div className="h-16 w-16 rounded-lg bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center font-bold text-gray-400">
                           {item.thumbnail ? (
                             <img src={item.thumbnail} alt={item.title} className="h-full w-full object-cover" />
                           ) : (
@@ -550,7 +564,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
               {/* Existing Returns Timeline (if any) */}
               {order.returns && order.returns.length > 0 && (
-                <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs space-y-4">
+                <div className="bg-white rounded-lg p-5 sm:p-6 border border-gray-200 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
                     <RotateCcw className="h-4 w-4 text-purple-600" />
                     <h2 className="text-base font-bold text-gray-900">Return & Refund Status</h2>
@@ -558,7 +572,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
                   <div className="space-y-3">
                     {order.returns.map((ret) => (
-                      <div key={ret.id} className="bg-purple-50/50 rounded-xl p-4 border border-purple-100 space-y-2 text-xs">
+                      <div key={ret.id} className="bg-purple-50/50 rounded-lg p-4 border border-purple-100 space-y-2 text-xs">
                         <div className="flex justify-between items-center">
                           <span className="font-mono font-bold text-purple-900">{ret.id}</span>
                           <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold capitalize text-[11px]">
@@ -580,7 +594,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
             {/* Right: Summary & Delivery Address */}
             <div className="space-y-6">
               {/* Financial Summary */}
-              <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs space-y-4 text-xs">
+              <div className="bg-white rounded-lg p-5 sm:p-6 border border-gray-200 shadow-xs space-y-4 text-xs">
                 <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">
                   Payment Summary
                 </h2>
@@ -616,7 +630,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
                   <div className="pt-3 border-t border-gray-100 flex justify-between items-center text-sm">
                     <span className="font-bold text-gray-900">Total Paid</span>
-                    <span className="font-black text-brand-600 text-base">
+                    <span className="font-black text-semantic-primary text-base">
                       ₹{order.summary.total.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -631,9 +645,9 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
               </div>
 
               {/* Delivery Address */}
-              <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs space-y-3 text-xs">
+              <div className="bg-white rounded-lg p-5 sm:p-6 border border-gray-200 shadow-xs space-y-3 text-xs">
                 <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                  <MapPin className="h-4 w-4 text-brand-600" />
+                  <MapPin className="h-4 w-4 text-semantic-primary" />
                   <h2 className="text-base font-bold text-gray-900">Delivery Address</h2>
                 </div>
 
@@ -649,6 +663,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
                   </p>
                 </div>
               </div>
+              <CmsSupportCard compact />
             </div>
           </div>
         </div>
@@ -657,10 +672,10 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
       {/* Return Request Modal */}
       {isReturnModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto space-y-6">
+          <div className="bg-white rounded-lg p-5 sm:p-8 max-w-lg w-full shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto space-y-6">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
-                <RotateCcw className="h-5 w-5 text-brand-600" />
+                <RotateCcw className="h-5 w-5 text-semantic-primary" />
                 <h2 className="text-lg font-bold text-gray-900">Request Item Return</h2>
               </div>
               <button
@@ -673,13 +688,13 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
             <form onSubmit={handleSubmitReturn} className="space-y-5">
               {returnError && (
-                <div className="bg-red-50 text-red-700 p-3 rounded-xl text-xs font-semibold">
+                <div className="bg-red-50 text-red-700 p-3 rounded-lg text-xs font-semibold">
                   {returnError}
                 </div>
               )}
 
               {returnSuccess && (
-                <div className="bg-emerald-50 text-emerald-700 p-3 rounded-xl text-xs font-semibold">
+                <div className="bg-emerald-50 text-emerald-700 p-3 rounded-lg text-xs font-semibold">
                   {returnSuccess}
                 </div>
               )}
@@ -766,9 +781,9 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
 
               {/* COD Refund Method Selector (if COD order) */}
               {isCod && (
-                <div className="bg-gray-50 p-4 rounded-xl space-y-3 text-xs border border-gray-200">
+                <div className="bg-gray-50 p-4 rounded-lg space-y-3 text-xs border border-gray-200">
                   <p className="font-bold text-gray-900">Select COD Refund Method:</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {(['upi', 'bank_transfer', 'store_credit'] as RefundMethod[]).map((method) => (
                       <button
                         key={method}
@@ -776,7 +791,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
                         onClick={() => setRefundMethod(method)}
                         className={`p-2.5 rounded-lg border text-center font-bold capitalize transition-all ${
                           refundMethod === method
-                            ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                            ? 'bg-semantic-primary text-white border-semantic-primary shadow-xs'
                             : 'bg-white text-gray-700 border-gray-200 hover:border-brand-200'
                         }`}
                       >
@@ -892,7 +907,7 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               disabled={isCanceling}
-              className="w-full rounded-xl border border-gray-200 p-2.5 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 bg-white"
+              className="w-full rounded-lg border border-gray-200 p-2.5 text-xs text-gray-900 focus:border-semantic-primary focus:outline-none focus:ring-1 focus:ring-semantic-focus-ring bg-white"
             >
               <option value="Ordered by mistake">Ordered by mistake</option>
               <option value="Found a better price">Found a better price</option>
@@ -903,13 +918,13 @@ export default function OrderDetailPage({ params }: { params?: { id: string } | 
           </div>
 
           {cancelError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 font-medium">
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 font-medium">
               {cancelError}
             </div>
           )}
 
           {cancelSuccess && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 font-bold">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 font-bold">
               {cancelSuccess}
             </div>
           )}

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { CustomerSession } from '@ecom/types';
 import { sanitizeRedirectPath } from '@ecom/types';
+import { useAnalytics } from './analytics-context';
 
 export type AuthModalView = 'login' | 'register';
 
@@ -30,6 +31,7 @@ function safeDestination(url?: string): string {
 
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { trackEvent } = useAnalytics();
   const [customer, setCustomer] = useState<CustomerSession | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -89,6 +91,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCustomer(newCustomer);
       setIsAuthModalOpen(false);
       setAuthMobile(undefined);
+      trackEvent(authView === 'register' ? 'sign_up' : 'login', {
+        gaParams: { method: 'mobile_otp' },
+      });
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('ecom:auth_change'));
       }
@@ -97,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         window.location.href = target;
       }
     },
-    [intendedDestination]
+    [authView, intendedDestination, trackEvent]
   );
 
   const logout = useCallback(async () => {
