@@ -664,6 +664,22 @@ export const storefrontBffPaths: Record<string, OpenApiPathItem> = {
     },
   },
 
+  '/api/checkout/methods': {
+    get: {
+      tags: ['Storefront BFF — Cart & Checkout'],
+      summary: 'Fetch Checkout Payment Methods & COD Availability',
+      description: 'Validates active cart readiness and returns Razorpay/COD eligibility.',
+      operationId: 'bffGetCheckoutMethods',
+      security: [{ CustomerCookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Checkout method eligibility',
+          content: { 'application/json': { schema: { type: 'object' } } },
+        },
+      },
+    },
+  },
+
   '/api/checkout/initiate': {
     post: {
       tags: ['Storefront BFF — Cart & Checkout'],

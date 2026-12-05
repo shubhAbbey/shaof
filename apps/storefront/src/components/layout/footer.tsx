@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Container } from '../ui/container';
 import { Sparkles, ShieldCheck, RefreshCw, Truck, CreditCard } from 'lucide-react';
 import { getStrapiMediaUrl } from '../../lib/strapi-client';
+import { FooterNewsletterForm, CookiePreferencesTrigger } from '../analytics/footer-newsletter';
 
 import type { CmsFooterNavColumnDto, CmsGlobalSettingsDto, CmsValuePropositionDto } from '@ecom/types';
 
@@ -135,23 +136,7 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
                 {aboutText}
               </p>
             )}
-            <div className="pt-2">
-              <p className="text-xs font-semibold text-gray-900 mb-1.5">Stay updated with exclusive offers:</p>
-              <div className="flex max-w-sm">
-                <input
-                  type="email"
-                  placeholder="Enter your email"
-                  aria-label="Email for newsletter"
-                  className="h-9 w-full rounded-l-md border border-gray-300 px-3 text-xs focus:border-brand-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  className="h-9 rounded-r-md bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
-                >
-                  Subscribe
-                </button>
-              </div>
-            </div>
+            <FooterNewsletterForm />
           </div>
 
           {/* Dynamic Link Columns from Strapi */}
@@ -178,7 +163,10 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
       {/* 3. Bottom Copyright & Payment Badges */}
       <div className="border-t border-gray-100 pt-6">
         <Container size="xl" className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400 text-center sm:text-left">
-          <p>© {currentYear} {siteName}. All rights reserved.</p>
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <p>© {currentYear} {siteName}. All rights reserved.</p>
+            <CookiePreferencesTrigger />
+          </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3">
             <span className="font-semibold text-gray-500 text-center">100% Secure Payments:</span>
             <div className="flex flex-wrap justify-center gap-1.5 text-[10px] font-bold text-gray-600">

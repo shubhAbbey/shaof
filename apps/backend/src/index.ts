@@ -9,5 +9,6 @@ export * from './modules/return/index.js';
 export * from './modules/auth/index.js';
 export * from './modules/wishlist/index.js';
 export * from './modules/marketplace/index.js';
+export * from './modules/analytics/index.js';
 
 

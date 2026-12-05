@@ -10,6 +10,7 @@ import { MiniPdpModal } from '../pdp/mini-pdp-modal';
 import { AuthModal } from '../auth/auth-modal';
 import { CartDrawer } from '../cart/cart-drawer';
 import { AddressDrawer } from '../address/address-drawer';
+import { CookieConsentBanner } from '../analytics/cookie-consent-banner';
 import { StorefrontCmsProvider } from '../../context/storefront-cms-context';
 import { cn } from '../../lib/utils';
 import type { CmsCategoryNavItemDto, CmsFooterNavColumnDto, CmsGlobalSettingsDto } from '@ecom/types';
@@ -74,6 +75,7 @@ export function StorefrontShell({
       <AuthModal />
       <CartDrawer />
       <AddressDrawer />
+      <CookieConsentBanner />
     </StorefrontCmsProvider>
   );
 }

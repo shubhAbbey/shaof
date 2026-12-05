@@ -32,6 +32,7 @@ import { useStorefrontCms } from '../../context/storefront-cms-context';
 import { normalizeCategories } from '../../data/navigation';
 import { cn } from '../../lib/utils';
 import { AteevraLoader } from '../ui/ateevra-loader';
+import { useAnalytics } from '../../context/analytics-context';
 
 export interface SearchBarProps {
   className?: string;
@@ -69,6 +70,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 }) => {
   const isMaroonVariant = variant === 'maroon';
   const router = useRouter();
+  const { trackEvent } = useAnalytics();
   const { globalSettings, headerNav } = useStorefrontCms();
   const activeTrendingSearches = React.useMemo(() => {
     const raw =
@@ -241,6 +243,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       ) {
         const q = item.query || item.title;
         addRecentSearch(q);
+        if (!/(\d{10}|@)/.test(q)) {
+          trackEvent('search', { gaParams: { search_term: q.slice(0, 100) } });
+        }
         if (onSearchSubmit) {
           onSearchSubmit(q);
         } else {
@@ -268,6 +273,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       setIsOpen(false);
       setActiveIndex(-1);
       addRecentSearch(trimmed);
+      if (!/(\d{10}|@)/.test(trimmed)) {
+        trackEvent('search', { gaParams: { search_term: trimmed.slice(0, 100) } });
+      }
       if (onSearchSubmit) {
         onSearchSubmit(trimmed);
       } else {

@@ -11,6 +11,7 @@ import { formatINR, cn } from '../../lib/utils';
 import type { StorefrontProduct } from '../../lib/commerce';
 import { useMiniPdp } from '../../context/mini-pdp-context';
 import { useWishlist } from '../../context/wishlist-context';
+import { useAnalytics } from '../../context/analytics-context';
 
 export interface ProductCardProps {
   product: StorefrontProduct;
@@ -20,6 +21,7 @@ export interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = false }) => {
   const { openMiniPdp } = useMiniPdp();
   const { isWishlisted: checkIsWishlisted, toggleWishlist } = useWishlist();
+  const { trackEvent } = useAnalytics();
   const targetVariantId = product.defaultVariantId;
   const isWishlisted = targetVariantId ? checkIsWishlisted(targetVariantId) : false;
 
@@ -58,6 +60,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
       {/* Product Image / Visual Anchor */}
       <Link
         href={`/product/${product.handle}`}
+        onClick={() =>
+          trackEvent('select_item', {
+            productId: product.id,
+            gaParams: {
+              items: [
+                {
+                  item_id: product.id,
+                  item_name: product.title,
+                  item_brand: product.brand || undefined,
+                  price: Number(product.price || 0),
+                  quantity: 1,
+                },
+              ],
+            },
+          })
+        }
         className="relative aspect-[3/4] w-full overflow-hidden bg-gray-50 block"
       >
         {product.thumbnail ? (

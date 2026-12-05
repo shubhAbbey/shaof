@@ -26,6 +26,7 @@ import { CartSkeleton } from '../../components/ui/skeleton';
 import { useCart } from '../../context/cart-context';
 import { useAuth } from '../../context/auth-context';
 import { useAddress } from '../../context/address-context';
+import { useAnalytics } from '../../context/analytics-context';
 import { ShippingSelector } from '../../components/cart';
 import { formatINR } from '../../lib/utils';
 
@@ -45,6 +46,27 @@ export default function CartPage() {
     removeItem,
     clearError,
   } = useCart();
+  const { trackEvent } = useAnalytics();
+  const trackedCartRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (!cart || !cart.id || cart.items.length === 0) return;
+    if (trackedCartRef.current === `${cart.id}:${cart.items.length}`) return;
+    trackedCartRef.current = `${cart.id}:${cart.items.length}`;
+    trackEvent('view_cart', {
+      cartId: cart.id,
+      gaParams: {
+        currency: 'INR',
+        value: Number(cart.total || 0),
+        items: cart.items.map((it) => ({
+          item_id: it.productId || it.variantId,
+          item_name: it.title,
+          price: Number(it.unitPrice || 0),
+          quantity: it.quantity,
+        })),
+      },
+    });
+  }, [cart, trackEvent]);
 
   const handleCheckout = () => {
     router.push('/checkout');

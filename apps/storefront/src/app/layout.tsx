@@ -6,6 +6,7 @@ import { MiniPdpProvider } from '../context/mini-pdp-context';
 import { StorefrontShell } from '../components/layout/storefront-shell';
 import { constructMetadata } from '../lib/seo';
 import { SearchProvider } from '../context/search-context';
+import { AnalyticsProvider } from '../context/analytics-context';
 
 import { fetchCmsNavigation, fetchCmsGlobalSettings } from '../lib/strapi-client';
 
@@ -37,25 +38,27 @@ export default async function RootLayout({
       <body className="flex min-h-screen flex-col bg-white font-sans antialiased text-gray-900 selection:bg-brand-500 selection:text-white">
         <ToastProvider>
           <UiProvider>
-            <AuthProvider>
-              <CartProvider>
-                <WishlistProvider>
-                  <AddressProvider>
-                    <MiniPdpProvider>
-                      <SearchProvider>
-                        <StorefrontShell
-                          headerNav={headerNav?.items}
-                          footerNav={footerNav?.items}
-                          globalSettings={globalSettings}
-                        >
-                          {children}
-                        </StorefrontShell>
-                      </SearchProvider>
-                    </MiniPdpProvider>
-                  </AddressProvider>
-                </WishlistProvider>
-              </CartProvider>
-            </AuthProvider>
+            <AnalyticsProvider>
+              <AuthProvider>
+                <CartProvider>
+                  <WishlistProvider>
+                    <AddressProvider>
+                      <MiniPdpProvider>
+                        <SearchProvider>
+                          <StorefrontShell
+                            headerNav={headerNav?.items}
+                            footerNav={footerNav?.items}
+                            globalSettings={globalSettings}
+                          >
+                            {children}
+                          </StorefrontShell>
+                        </SearchProvider>
+                      </MiniPdpProvider>
+                    </AddressProvider>
+                  </WishlistProvider>
+                </CartProvider>
+              </AuthProvider>
+            </AnalyticsProvider>
           </UiProvider>
         </ToastProvider>
       </body>

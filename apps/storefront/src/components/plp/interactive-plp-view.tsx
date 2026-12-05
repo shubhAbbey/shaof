@@ -17,6 +17,7 @@ import { ProductCardSkeleton } from '../ui/skeleton';
 import { PlpFiltersPanel, type ActiveFilters } from './plp-filters-panel';
 import { AsyncRequestError, fetchWithTimeout, isRetryableHttpStatus } from '../../lib/async-fetch';
 import type { StorefrontProduct, ProductFacets } from '../../lib/commerce';
+import { useAnalytics } from '../../context/analytics-context';
 
 export interface BreadcrumbItem {
   label: string;
@@ -113,6 +114,30 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { trackEvent } = useAnalytics();
+  const trackedListKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!products || products.length === 0) return;
+    const listId = contextParams.categoryHandle || contextParams.collectionHandle || contextParams.brand || (contextParams.q ? 'search' : 'plp');
+    const listKey = `${listId}:${products.slice(0, 5).map((p) => p.id).join(',')}`;
+    if (trackedListKeyRef.current === listKey) return;
+    trackedListKeyRef.current = listKey;
+    trackEvent('view_item_list', {
+      categoryHandle: contextParams.categoryHandle || contextParams.collectionHandle || null,
+      gaParams: {
+        item_list_id: listId,
+        item_list_name: title,
+        items: products.slice(0, 20).map((p, idx) => ({
+          item_id: p.id,
+          item_name: p.title,
+          item_brand: p.brand || undefined,
+          price: Number(p.price || 0),
+          index: idx,
+        })),
+      },
+    });
+  }, [products, title, contextParams.categoryHandle, contextParams.collectionHandle, contextParams.brand, contextParams.q, trackEvent]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [filterError, setFilterError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
@@ -148,7 +173,23 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
   // Sync state with URL
   const syncUrlParams = useCallback(
     (filters: ActiveFilters, currentSort: SortOption) => {
-      const params = new URLSearchParams();
+      const managedKeys = [
+        'q',
+        'brands',
+        'sizes',
+        'colors',
+        'price_min',
+        'price_max',
+        'in_stock',
+        'sale',
+        'sort',
+      ];
+      const params = new URLSearchParams(
+        typeof window !== 'undefined' ? window.location.search : ''
+      );
+      for (const k of managedKeys) {
+        params.delete(k);
+      }
 
       if (contextParams.q) {
         params.set('q', contextParams.q);

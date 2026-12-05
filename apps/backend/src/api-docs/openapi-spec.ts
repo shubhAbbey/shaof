@@ -9,6 +9,7 @@ import { merchantOperationsPaths } from './paths/merchant-operations';
 import { storeApisPaths } from './paths/store-apis';
 import { storefrontBffPaths } from './paths/storefront-bff';
 import { medusaCorePaths } from './paths/medusa-core';
+import { analyticsPaths } from './paths/analytics';
 
 export const openApiServers: OpenApiServer[] = [
   {
@@ -135,6 +136,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
     ...storeApisPaths,
     ...storefrontBffPaths,
     ...medusaCorePaths,
+    ...analyticsPaths,
   };
 
   return {

@@ -19,6 +19,7 @@ import { HorizontalItemScroller } from '../ui/horizontal-item-scroller';
 import { formatINR } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { config } from '../../config';
+import { useAnalytics } from '../../context/analytics-context';
 import {
   ShoppingBag,
   Zap,
@@ -43,8 +44,31 @@ export interface PdpViewProps {
 
 export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] }) => {
   const router = useRouter();
+  const { trackEvent } = useAnalytics();
   const pdp = usePdpLogic({ product });
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const trackedProductRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!product?.id || trackedProductRef.current === product.id) return;
+    trackedProductRef.current = product.id;
+    trackEvent('view_item', {
+      productId: product.id,
+      gaParams: {
+        currency: 'INR',
+        value: Number(product.price || 0),
+        items: [
+          {
+            item_id: product.id,
+            item_name: product.title,
+            item_brand: product.brand || undefined,
+            price: Number(product.price || 0),
+            quantity: 1,
+          },
+        ],
+      },
+    });
+  }, [product, trackEvent]);
 
   // Sentinel to detect when user scrolled past product details/description into related products/footer
   const [isDockedAtEnd, setIsDockedAtEnd] = useState(false);

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MedusaCartService } from '../../../../lib/cart/medusa-cart-service';
 import { CART_COOKIE_NAME, CART_COOKIE_MAX_AGE } from '@ecom/types';
+import {
+  extractAnalyticsContextFromRequest,
+  forwardCartAttributionNonBlocking,
+} from '../../../../lib/analytics/server-analytics';
 
 /**
  * POST /api/cart/items - Add line item to cart (creates cart if missing)
@@ -64,6 +68,15 @@ export async function POST(req: NextRequest) {
       } else {
         throw addErr;
       }
+    }
+
+    if (cartId) {
+      const aCtx = extractAnalyticsContextFromRequest(req);
+      forwardCartAttributionNonBlocking({
+        cartId,
+        visitorId: aCtx.visitorId,
+        sessionId: aCtx.sessionId,
+      });
     }
 
     const response = NextResponse.json({

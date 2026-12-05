@@ -9869,4 +9869,52 @@ describe('Phase P16: Performance, Accessibility & SEO Hardening', () => {
   });
 });
 
+describe('Phase P17: Marketing Attribution, Opt-In Consent, Leads & Super Admin Analytics', () => {
+  const baseDir = path.join(__dirname, '..');
+  const readSrc = (relPath) => fs.readFileSync(path.join(baseDir, relPath), 'utf8');
+
+  it('enforces Consent Mode v2 denied defaults, withdraws cookies cleanly, and preserves UTM params on replaceState', () => {
+    const ctxSrc = readSrc('src/context/analytics-context.tsx');
+    const consentApiSrc = readSrc('src/app/api/analytics/consent/route.ts');
+    const collectApiSrc = readSrc('src/app/api/analytics/collect/route.ts');
+    const plpSrc = readSrc('src/components/plp/interactive-plp-view.tsx');
+    const mobileSearchSrc = readSrc('src/components/search/mobile-search-view.tsx');
+
+    assert.ok(ctxSrc.includes("'consent', 'default'"), 'Initializes Consent Mode v2 default state');
+    assert.ok(ctxSrc.includes('consent.analytics || consent.marketing'), 'Gates GA4 script loading strictly behind opt-in consent');
+    assert.ok(ctxSrc.includes('send_page_view: false'), 'Disables automatic GA4 page_view to prevent SPA duplicate views');
+    assert.ok(consentApiSrc.includes('res.cookies.delete(ATEEVRA_VISITOR_COOKIE)'), 'Deletes visitor cookie on consent rejection/withdrawal');
+    assert.ok(collectApiSrc.includes('ANALYTICS_CONSENT_NOT_GRANTED'), 'Refuses analytics collection without opt-in consent');
+    assert.ok(!collectApiSrc.includes('GA4_API_SECRET'), 'Never exposes GA4 API secret in storefront browser endpoints');
+    assert.ok(plpSrc.includes('window.location.search'), 'InteractivePlpView preserves existing UTM/click query params on filter sync');
+    assert.ok(mobileSearchSrc.includes('window.location.search'), 'MobileSearchView preserves existing UTM/click query params on query sync');
+  });
+
+  it('wires non-blocking server attribution hooks across auth, cart, checkout, webhooks, cancel & newsletter leads', () => {
+    const otpVerifySrc = readSrc('src/app/api/auth/otp/verify/route.ts');
+    const cartItemsSrc = readSrc('src/app/api/cart/items/route.ts');
+    const checkoutServiceSrc = readSrc('src/lib/checkout/checkout-service.ts');
+    const cancelOrderSrc = readSrc('src/app/api/account/orders/[id]/cancel/route.ts');
+    const leadsApiSrc = readSrc('src/app/api/leads/route.ts');
+    const newsletterSrc = readSrc('src/components/analytics/footer-newsletter.tsx');
+
+    assert.ok(otpVerifySrc.includes('forwardCustomerAttributionNonBlocking'), 'Links customer attribution on OTP verify/register');
+    assert.ok(cartItemsSrc.includes('forwardCartAttributionNonBlocking'), 'Links cart attribution on item addition');
+    assert.ok(checkoutServiceSrc.includes('forwardOrderConversionNonBlocking'), 'Records authoritative order conversion cleanly');
+    assert.ok(cancelOrderSrc.includes('forwardOrderConversionStatusNonBlocking'), 'Transitions conversion status cleanly on cancel');
+    assert.ok(leadsApiSrc.includes('MARKETING_OPT_IN_REQUIRED'), 'Requires explicit marketingOptIn consent for newsletter leads');
+    assert.ok(newsletterSrc.includes("leadType: 'newsletter_subscription'"), 'Footer newsletter submits typed lead with explicit consent');
+  });
+
+  it('protects Super Admin analytics UI with SSR session check and avoids client secret leakage', () => {
+    const adminPageSrc = readSrc('src/app/admin/analytics/page.tsx');
+    const adminHeaderSrc = readSrc('src/components/layout/admin-header.tsx');
+    const envTsSrc = readSrc('src/config/env.ts');
+
+    assert.ok(adminPageSrc.includes("requireSuperAdminServerSession('/admin/analytics')"), 'Enforces SSR Super Admin MFA session check');
+    assert.ok(adminHeaderSrc.includes("href: '/admin/analytics'"), 'Exposes Analytics tab inside Super Admin navigation');
+    assert.ok(!envTsSrc.includes('GA4_API_SECRET'), 'Keeps GA4 server secrets isolated out of storefront public config');
+  });
+});
+
 console.log('--- ALL TESTS COMPLETED SUCCESSFULLY ---');

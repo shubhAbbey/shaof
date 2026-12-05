@@ -32,6 +32,7 @@ import { CmsSupportCard } from '../../components/checkout/cms-support-card';
 import { useCart } from '../../context/cart-context';
 import { useAuth } from '../../context/auth-context';
 import { useAddress } from '../../context/address-context';
+import { useAnalytics } from '../../context/analytics-context';
 import { ShippingSelector } from '../../components/cart';
 import { formatINR } from '../../lib/utils';
 import type { CheckoutPaymentMethodType } from '@ecom/types';
@@ -58,6 +59,28 @@ export default function CheckoutPage() {
   const { isAuthenticated, customer, openLogin } = useAuth();
   const { selectedAddress, addresses, openAddressDrawer } = useAddress();
   const { cart, itemCount, subtotal, total, isLoading, refreshCart } = useCart();
+  const { trackEvent } = useAnalytics();
+  const beginCheckoutRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !cart?.id || !cart.items?.length) return;
+    if (beginCheckoutRef.current === cart.id) return;
+    beginCheckoutRef.current = cart.id;
+    trackEvent('begin_checkout', {
+      cartId: cart.id,
+      eventIdempotencyKey: `begin_checkout:${cart.id}`,
+      gaParams: {
+        currency: 'INR',
+        value: Number(cart.total || 0),
+        items: cart.items.map((it) => ({
+          item_id: it.productId || it.variantId,
+          item_name: it.title,
+          price: Number(it.unitPrice || 0),
+          quantity: it.quantity,
+        })),
+      },
+    });
+  }, [isAuthenticated, cart, trackEvent]);
 
   const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethodType>('razorpay');
   const [selectedSubMethod, setSelectedSubMethod] = useState<OnlinePaymentSubMethod | null>('upi');
@@ -299,6 +322,22 @@ export default function CheckoutPage() {
     }
 
     try {
+      trackEvent('add_shipping_info', {
+        cartId: cart.id,
+        gaParams: {
+          currency: 'INR',
+          value: Number(cart.total || 0),
+          shipping_tier: cart.shippingMethods?.[0]?.name || 'standard',
+        },
+      });
+      trackEvent('add_payment_info', {
+        cartId: cart.id,
+        gaParams: {
+          currency: 'INR',
+          value: Number(cart.total || 0),
+          payment_type: paymentMethod,
+        },
+      });
       // Step A: Initiate Payment Session via BFF
       const initRes = await fetch('/api/checkout/initiate', {
         method: 'POST',

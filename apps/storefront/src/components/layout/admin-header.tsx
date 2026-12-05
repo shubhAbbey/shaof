@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Shield, Users, Package, ClipboardCheck, LogOut, Menu, X, Boxes, ShoppingBag } from 'lucide-react';
+import { Shield, Users, Package, ClipboardCheck, LogOut, Menu, X, Boxes, ShoppingBag, BarChart3 } from 'lucide-react';
 
 interface AdminNavItem {
   label: string;
@@ -17,6 +17,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: 'Moderation Queue', href: '/admin/moderation', icon: ClipboardCheck },
   { label: 'Inventory', href: '/admin/inventory', icon: Boxes },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingBag },
+  { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
 ];
 
 export function AdminHeader() {

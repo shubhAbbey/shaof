@@ -12,6 +12,8 @@ export interface PublicEnvConfig {
   medusaPublishableKey: string;
   strapiUrl: string;
   razorpayKeyId: string;
+  ga4MeasurementId: string;
+  analyticsEnabled: boolean;
   nodeEnv: string;
   isDevelopment: boolean;
   isProduction: boolean;
@@ -46,6 +48,8 @@ const STRAPI_URL =
   process.env.NEXT_PUBLIC_STRAPI_API_URL ||
   'http://localhost:1337';
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_placeholder';
+const GA4_MEASUREMENT_ID = (process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || '').trim();
+const ANALYTICS_ENABLED = process.env.NEXT_PUBLIC_ANALYTICS_ENABLED !== 'false';
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isDevelopment = NODE_ENV === 'development';
@@ -59,6 +63,8 @@ export const env: ServerEnvConfig = {
   medusaPublishableKey: MEDUSA_PUBLISHABLE_KEY,
   strapiUrl: STRAPI_URL,
   razorpayKeyId: RAZORPAY_KEY_ID,
+  ga4MeasurementId: GA4_MEASUREMENT_ID,
+  analyticsEnabled: ANALYTICS_ENABLED,
   nodeEnv: NODE_ENV,
   isDevelopment,
   isProduction,

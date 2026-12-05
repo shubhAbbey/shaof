@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { CartDto, ShippingOptionDto } from '@ecom/types';
+import { useAnalytics } from './analytics-context';
 
 export interface CartContextType {
   cart: CartDto | null;
@@ -28,6 +29,7 @@ export interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { trackEvent } = useAnalytics();
   const [cart, setCart] = useState<CartDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isMutating, setIsMutating] = useState<boolean>(false);
@@ -161,6 +163,24 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         setCart(data.cart);
+        const addedItem = (data.cart?.items || []).find((i: any) => i.variantId === variantId);
+        trackEvent('add_to_cart', {
+          cartId: data.cart?.id || null,
+          productId: addedItem?.productId || variantId,
+          gaParams: {
+            currency: 'INR',
+            value: Number((addedItem?.unitPrice || 0) * quantity),
+            items: [
+              {
+                item_id: addedItem?.productId || variantId,
+                item_name: addedItem?.title || 'Product',
+                item_variant: addedItem?.variantTitle || variantId,
+                price: Number(addedItem?.unitPrice || 0),
+                quantity,
+              },
+            ],
+          },
+        });
         return true;
       } catch (err: any) {
         setError(err?.message || 'Network error while adding to bag');
@@ -169,7 +189,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsMutating(false);
       }
     },
-    []
+    [trackEvent]
   );
 
   const updateQuantity = useCallback(
@@ -221,7 +241,26 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
+      const removedSnapshot = cart?.items?.find((i) => i.id === lineItemId);
       setCart(data.cart);
+      trackEvent('remove_from_cart', {
+        cartId: cart?.id || data.cart?.id || null,
+        productId: removedSnapshot?.productId || removedSnapshot?.variantId || lineItemId,
+        gaParams: {
+          currency: 'INR',
+          value: Number(removedSnapshot?.total || 0),
+          items: removedSnapshot
+            ? [
+                {
+                  item_id: removedSnapshot.productId || removedSnapshot.variantId,
+                  item_name: removedSnapshot.title,
+                  price: Number(removedSnapshot.unitPrice || 0),
+                  quantity: removedSnapshot.quantity,
+                },
+              ]
+            : [],
+        },
+      });
       return true;
     } catch (err: any) {
       setError(err?.message || 'Network error while removing item');
@@ -229,7 +268,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsMutating(false);
     }
-  }, []);
+  }, [cart, trackEvent]);
 
   const selectedShippingOptionId =
     cart?.shippingMethods && cart.shippingMethods.length > 0

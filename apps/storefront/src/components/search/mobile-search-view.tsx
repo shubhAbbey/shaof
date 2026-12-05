@@ -110,8 +110,17 @@ export const MobileSearchView: React.FC<MobileSearchViewProps> = ({
     setIsLoadingProducts(true);
     setError(null);
 
-    // Update URL seamlessly for back/forward navigation & shareability
-    const targetUrl = trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search';
+    // Update URL seamlessly for back/forward navigation & shareability while preserving attribution query params
+    const urlParams = new URLSearchParams(
+      typeof window !== 'undefined' ? window.location.search : ''
+    );
+    if (trimmed) {
+      urlParams.set('q', trimmed);
+    } else {
+      urlParams.delete('q');
+    }
+    const qs = urlParams.toString();
+    const targetUrl = qs ? `/search?${qs}` : '/search';
     window.history.replaceState(null, '', targetUrl);
 
     if (trimmed) {
