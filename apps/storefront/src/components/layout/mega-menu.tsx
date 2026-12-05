@@ -175,6 +175,193 @@ function getThumbnailForItem(href: string, label = '', categoryHandle?: string):
   return SUBCATEGORY_THUMBNAILS['/category/women'];
 }
 
+export function renderMegaMenuCircularTile(
+  item: NavLinkItem,
+  idx: number,
+  catHandle: string,
+  onSelect: () => void,
+  sizeClass = 'h-16 w-16'
+) {
+  return (
+    <Link
+      key={item.href + item.label + idx}
+      href={item.href}
+      onClick={onSelect}
+      className="group relative flex flex-col items-center text-center gap-1.5"
+    >
+      <div
+        className={cn(
+          'relative rounded-full overflow-hidden border border-gray-200 bg-gray-50 transition-all group-hover:border-brand-900 group-hover:ring-2 group-hover:ring-brand-900/20',
+          sizeClass
+        )}
+      >
+        <Image
+          src={getThumbnailForItem(item.href, item.label, catHandle)}
+          alt={item.label}
+          fill
+          sizes="72px"
+          className="object-cover object-center group-hover:scale-105 transition-transform duration-200"
+        />
+      </div>
+      {(item.isHot || item.isNew) && (
+        <span
+          className={cn(
+            'absolute -top-1 right-1 inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px] font-bold leading-none shadow-sm border',
+            item.isHot
+              ? 'text-red-700 bg-red-50 border-red-200'
+              : 'text-brand-900 bg-brand-50 border-brand-200'
+          )}
+        >
+          {item.isHot ? 'HOT' : 'NEW'}
+        </span>
+      )}
+      <span className="text-[11px] font-medium text-gray-700 group-hover:text-brand-900 line-clamp-2 leading-tight">
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
+interface MegaMenuContentProps {
+  activeCategory: NavCategory;
+  onSelect: () => void;
+  gridClassName?: string;
+  tileSizeClass?: string;
+  divideSections?: boolean;
+}
+
+/** Shared grouped subcategory rows with circular tiles used by desktop MegaMenu and mobile 2-col Categories. */
+export const MegaMenuGroupsList: React.FC<MegaMenuContentProps> = ({
+  activeCategory,
+  onSelect,
+  gridClassName = 'grid grid-cols-5 2xl:grid-cols-6 gap-x-3 gap-y-4',
+  tileSizeClass = 'h-16 w-16',
+  divideSections = false,
+}) => (
+  <>
+    {(activeCategory.groups || []).map((group, gIdx) => (
+      <div
+        key={group.title || gIdx}
+        className={cn(
+          'space-y-3',
+          divideSections && 'border-b border-gray-200 pb-5 last:border-b-0 last:pb-0'
+        )}
+      >
+        <div className="flex items-center justify-between border-b border-gray-100 pb-1.5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900">
+            {group.title}
+          </h4>
+          <Link
+            href={activeCategory.href}
+            onClick={onSelect}
+            className="text-[11px] font-semibold text-brand-900 hover:underline flex items-center gap-0.5"
+          >
+            <span>Shop</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+        <div className={gridClassName}>
+          {(group.items || []).map((item, iIdx) =>
+            renderMegaMenuCircularTile(item, iIdx, activeCategory.handle, onSelect, tileSizeClass)
+          )}
+        </div>
+      </div>
+    ))}
+  </>
+);
+
+/** Shared featured collection highlight cards for MegaMenu and mobile Categories sheet. */
+export const MegaMenuFeaturedCards: React.FC<{
+  activeCategory: NavCategory;
+  onSelect: () => void;
+  compact?: boolean;
+}> = ({ activeCategory, onSelect, compact = false }) => {
+  if (!activeCategory.featured || activeCategory.featured.length === 0) return null;
+  return (
+    <div className="border-t border-gray-200 pt-4 space-y-3">
+      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900">
+        Featured Highlights
+      </h4>
+      <div className={cn('grid gap-3', compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2')}>
+        {activeCategory.featured.map((feat, fIdx) => (
+          <Link
+            key={feat.title || fIdx}
+            href={feat.href}
+            onClick={onSelect}
+            className="group flex items-center gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50/70 p-2.5 transition-all hover:border-brand-900/40 hover:bg-brand-50/20 hover:shadow-sm"
+          >
+            <div className="relative h-14 w-12 sm:h-16 sm:w-14 rounded-lg overflow-hidden shrink-0 border border-gray-200 bg-white">
+              <Image
+                src={feat.image || getThumbnailForItem(feat.href, feat.title, activeCategory.handle)}
+                alt={feat.title}
+                fill
+                sizes="56px"
+                className="object-cover object-center group-hover:scale-105 transition-transform"
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              {feat.badge && (
+                <Badge variant="brand" size="sm" className="mb-1">
+                  {feat.badge}
+                </Badge>
+              )}
+              <h5 className="text-xs font-bold text-gray-900 group-hover:text-brand-900 transition-colors line-clamp-1">
+                {feat.title}
+              </h5>
+              <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-brand-900">
+                <span>Explore Collection</span>
+                <ArrowRight className="h-3 w-3" />
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/** Shared Trending Now visual cards strip used inside desktop MegaMenu and mobile Categories sheet. */
+export const MegaMenuTrendingSection: React.FC<{
+  onSelect: () => void;
+  compact?: boolean;
+}> = ({ onSelect, compact = false }) => (
+  <div className="border-t border-gray-200 pt-4 pb-2">
+    <div className="flex items-center justify-between mb-3">
+      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
+        <Flame className="h-3.5 w-3.5 text-brand-900" />
+        <span>Trending Now</span>
+      </h4>
+      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-900">
+        <Sparkles className="h-3 w-3" />
+        Curated Edits
+      </span>
+    </div>
+    <div className={cn('grid gap-2.5', compact ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-6')}>
+      {TRENDING_EDITS.map((edit) => (
+        <Link
+          key={edit.title}
+          href={edit.href}
+          onClick={onSelect}
+          className="group flex flex-col items-center text-center gap-1.5"
+        >
+          <div className="relative w-full aspect-[4/5] rounded-lg overflow-hidden border border-gray-200 bg-gray-50 group-hover:border-brand-900/50 transition-colors">
+            <Image
+              src={edit.image}
+              alt={edit.title}
+              fill
+              sizes="110px"
+              className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span className="text-[11px] font-medium text-gray-700 group-hover:text-brand-900">
+            {edit.title}
+          </span>
+        </Link>
+      ))}
+    </div>
+  </div>
+);
+
 export const MegaMenu: React.FC<MegaMenuProps> = ({
   category,
   allCategories = [],
@@ -278,49 +465,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
     }
   }
 
-  const renderCircularTile = (
-    item: NavLinkItem,
-    idx: number,
-    catHandle: string,
-    sizeClass = 'h-16 w-16'
-  ) => (
-    <Link
-      key={item.href + item.label + idx}
-      href={item.href}
-      onClick={() => onClose(false)}
-      className="group relative flex flex-col items-center text-center gap-1.5"
-    >
-      <div
-        className={cn(
-          'relative rounded-full overflow-hidden border border-gray-200 bg-gray-50 transition-all group-hover:border-brand-900 group-hover:ring-2 group-hover:ring-brand-900/20',
-          sizeClass
-        )}
-      >
-        <Image
-          src={getThumbnailForItem(item.href, item.label, catHandle)}
-          alt={item.label}
-          fill
-          sizes="72px"
-          className="object-cover object-center group-hover:scale-105 transition-transform duration-200"
-        />
-      </div>
-      {(item.isHot || item.isNew) && (
-        <span
-          className={cn(
-            'absolute -top-1 right-1 inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px] font-bold leading-none shadow-sm border',
-            item.isHot
-              ? 'text-red-700 bg-red-50 border-red-200'
-              : 'text-brand-900 bg-brand-50 border-brand-200'
-          )}
-        >
-          {item.isHot ? 'HOT' : 'NEW'}
-        </span>
-      )}
-      <span className="text-[11px] font-medium text-gray-700 group-hover:text-brand-900 line-clamp-2 leading-tight">
-        {item.label}
-      </span>
-    </Link>
-  );
+  const handleSelectClose = () => onClose(false);
 
   const renderOverviewColumn = (colSpanClass: string) => (
     <div
@@ -339,11 +484,11 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-x-3 gap-y-5 pb-3">
+      <div className="grid grid-cols-3 2xl:grid-cols-4 gap-x-3 gap-y-5 pb-3">
         {/* View All Circle */}
         <Link
           href={activeContentCategory.href}
-          onClick={() => onClose(false)}
+          onClick={handleSelectClose}
           className="group flex flex-col items-center text-center gap-1.5"
         >
           <div className="h-16 w-16 rounded-full border border-gray-200 bg-gray-100 flex items-center justify-center text-gray-700 group-hover:border-brand-900 group-hover:bg-brand-50 group-hover:text-brand-900 transition-colors">
@@ -355,7 +500,13 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
         </Link>
 
         {overviewItems.map((item, idx) =>
-          renderCircularTile(item, idx, activeContentCategory.handle, 'h-16 w-16')
+          renderMegaMenuCircularTile(
+            item,
+            idx,
+            activeContentCategory.handle,
+            handleSelectClose,
+            'h-16 w-16'
+          )
         )}
       </div>
     </div>
@@ -366,114 +517,22 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
       data-testid="megamenu-details-column"
       className={cn(
         colSpanClass,
-        'h-full overflow-y-auto ateevra-scrollbar pl-6 pr-3 space-y-6'
+        'h-full overflow-y-auto ateevra-scrollbar pl-5 pr-1 space-y-6'
       )}
     >
-      {/* Grouped Subcategory Circular Thumbnail Grids */}
-      {(activeContentCategory.groups || []).map((group, gIdx) => (
-        <div key={group.title || gIdx} className="space-y-3">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-1.5">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900">
-              {group.title}
-            </h4>
-            <Link
-              href={activeContentCategory.href}
-              onClick={() => onClose(false)}
-              className="text-[11px] font-semibold text-brand-900 hover:underline flex items-center gap-0.5"
-            >
-              <span>Shop</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-5 gap-x-3 gap-y-4">
-            {(group.items || []).map((item, iIdx) =>
-              renderCircularTile(item, iIdx, activeContentCategory.handle, 'h-16 w-16')
-            )}
-          </div>
-        </div>
-      ))}
+      <MegaMenuGroupsList
+        activeCategory={activeContentCategory}
+        onSelect={handleSelectClose}
+      />
 
-      {/* Featured Highlights (Explore Collection) */}
-      {showFeaturedCards &&
-        activeContentCategory.featured &&
-        activeContentCategory.featured.length > 0 && (
-          <div className="border-t border-gray-100 pt-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900">
-              Featured Highlights
-            </h4>
-            <div className="grid grid-cols-2 gap-3">
-              {(activeContentCategory.featured || []).map((feat, fIdx) => (
-                <Link
-                  key={feat.title || fIdx}
-                  href={feat.href}
-                  onClick={() => onClose(false)}
-                  className="group flex items-center gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50/70 p-2.5 transition-all hover:border-brand-900/40 hover:bg-brand-50/20 hover:shadow-sm"
-                >
-                  <div className="relative h-16 w-14 rounded-lg overflow-hidden shrink-0 border border-gray-200 bg-white">
-                    <Image
-                      src={feat.image || getThumbnailForItem(feat.href, feat.title, activeContentCategory.handle)}
-                      alt={feat.title}
-                      fill
-                      sizes="56px"
-                      className="object-cover object-center group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    {feat.badge && (
-                      <Badge variant="brand" size="sm" className="mb-1">
-                        {feat.badge}
-                      </Badge>
-                    )}
-                    <h5 className="text-xs font-bold text-gray-900 group-hover:text-brand-900 transition-colors line-clamp-1">
-                      {feat.title}
-                    </h5>
-                    <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-brand-900">
-                      <span>Explore Collection</span>
-                      <ArrowRight className="h-3 w-3" />
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
+      {showFeaturedCards && (
+        <MegaMenuFeaturedCards
+          activeCategory={activeContentCategory}
+          onSelect={handleSelectClose}
+        />
+      )}
 
-      {/* Trending Now Rounded Visual Edits */}
-      <div className="border-t border-gray-100 pt-4 pb-2">
-        <div className="flex items-center justify-between mb-3">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
-            <Flame className="h-3.5 w-3.5 text-brand-900" />
-            <span>Trending Now</span>
-          </h4>
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-900">
-            <Sparkles className="h-3 w-3" />
-            Curated Edits
-          </span>
-        </div>
-        <div className="grid grid-cols-6 gap-2.5">
-          {TRENDING_EDITS.map((edit) => (
-            <Link
-              key={edit.title}
-              href={edit.href}
-              onClick={() => onClose(false)}
-              className="group flex flex-col items-center text-center gap-1.5"
-            >
-              <div className="relative w-full aspect-[4/5] rounded-lg overflow-hidden border border-gray-200 bg-gray-50 group-hover:border-brand-900/50 transition-colors">
-                <Image
-                  src={edit.image}
-                  alt={edit.title}
-                  fill
-                  sizes="110px"
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <span className="text-[11px] font-medium text-gray-700 group-hover:text-brand-900">
-                {edit.title}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
+      <MegaMenuTrendingSection onSelect={handleSelectClose} />
     </div>
   );
 
@@ -488,7 +547,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
       aria-label={`${category.name} Mega Menu`}
       onMouseLeave={() => onClose(false)}
     >
-      <div className="mx-auto w-full max-w-7xl px-6 pt-5 pb-4 flex-1 flex flex-col min-h-0">
+      <div className="mx-auto w-full max-w-full px-4 sm:px-6 lg:px-8 pt-5 pb-4 flex-1 flex flex-col min-h-0">
         {/* Always show left category rail when categories exist, with active selection matched to hovered top/rail category */}
         <div className="grid grid-cols-12 flex-1 min-h-0">
           {railCategories.length > 0 && (
@@ -516,9 +575,9 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                     }
                     onClick={() => onClose(false)}
                     className={cn(
-                      'flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors',
+                      'flex items-center justify-between px-3 py-2.5 text-sm transition-colors',
                       isRailActive
-                        ? 'bg-brand-50 text-brand-900 font-semibold border-l-2 border-brand-900'
+                        ? 'bg-brand-50 text-brand-900 font-semibold'
                         : 'text-gray-700 hover:bg-gray-50 hover:text-brand-900 font-medium'
                     )}
                   >

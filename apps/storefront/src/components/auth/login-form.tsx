@@ -7,6 +7,7 @@ import { AteevraLoader } from '../ui/ateevra-loader';
 import { OtpInput } from './otp-input';
 import { useAuth } from '../../context/auth-context';
 import { useCart } from '../../context/cart-context';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
 import { normalizeIndianMobile } from '../../lib/auth/phone-utils';
 import { cn } from '../../lib/utils';
 
@@ -23,6 +24,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 }) => {
   const { login, openRegister } = useAuth();
   const { refreshCart } = useCart();
+  const { globalSettings } = useStorefrontCms();
+  const brandName = globalSettings?.siteName || 'Ateevra';
 
 
   const [step, setStep] = useState<'mobile' | 'otp'>('mobile');
@@ -174,13 +177,13 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   };
 
   return (
-    <div className="w-full relative min-h-[300px]">
+    <div className="w-full min-w-0 relative min-h-[300px]">
       {isLoading && (
-        <div className="absolute inset-0 bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center z-20 rounded-2xl p-6 text-center transition-all animate-fadeIn">
+        <div className="absolute inset-0 bg-white/95 backdrop-blur-xs flex flex-col items-center justify-center z-20 rounded-lg p-6 text-center transition-all animate-fadeIn">
           <AteevraLoader
             size="lg"
             variant="customer"
-            text={step === 'otp' ? 'Signing you in...' : 'Connecting to Ateevra...'}
+            text={step === 'otp' ? 'Signing you in...' : `Connecting to ${brandName}...`}
             subtext={step === 'otp' ? 'Setting up your secure shopping session' : 'Verifying account details'}
           />
         </div>
@@ -189,16 +192,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       {step === 'mobile' ? (
         <form onSubmit={handleRequestOtp} className="space-y-5 animate-fadeIn">
           <div className="text-center space-y-1.5 mb-6">
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">Welcome to Ateevra</h2>
-            <p className="text-sm text-gray-500">Sign in with your mobile number to continue</p>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Welcome to {brandName}</h2>
+            <p className="text-xs sm:text-sm text-gray-500">Sign in with your mobile number to continue</p>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="login-mobile" className="block text-sm font-medium text-gray-700">
               Mobile Number
             </label>
-            <div className="relative flex rounded-md shadow-xs">
-              <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm font-semibold select-none">
+            <div className="relative flex w-full min-w-0 rounded-lg shadow-xs">
+              <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-600 text-sm font-semibold select-none shrink-0">
                 +91
               </span>
               <input
@@ -206,6 +209,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 type="tel"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                autoComplete="tel-national"
+                size={1}
                 maxLength={10}
                 placeholder="Enter 10-digit number"
                 value={mobile.replace(/^\+91/, '')}
@@ -216,10 +221,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 autoFocus
                 disabled={isLoading}
                 className={cn(
-                  'flex-1 min-w-0 block w-full px-3 py-2.5 rounded-none rounded-r-md border text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors',
+                  'flex-1 min-w-0 block w-full px-3 py-2.5 rounded-none rounded-r-lg border text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors',
                   error
                     ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                    : 'border-gray-300 focus:border-gray-900 focus:ring-1 focus:ring-gray-900/10'
+                    : 'border-gray-300 focus:border-semantic-primary focus:ring-1 focus:ring-semantic-primary/20'
                 )}
               />
             </div>
@@ -231,7 +236,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             variant="primary"
             size="lg"
             isLoading={isLoading}
-            className="w-full"
+            className="w-full rounded-lg"
             rightIcon={<ArrowRight className="h-4 w-4" />}
           >
             Get OTP
@@ -244,7 +249,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 <button
                   type="button"
                   onClick={() => onSwitchToRegister(mobile ? (mobile.startsWith('+91') ? mobile : '+91' + mobile) : undefined)}
-                  className="font-bold text-brand-600 hover:text-brand-700 hover:underline"
+                  className="font-bold text-semantic-primary hover:underline"
                 >
                   Create an account
                 </button>
@@ -255,11 +260,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       ) : (
         <div className="space-y-6 animate-fadeIn">
           <div className="text-center space-y-1.5">
-            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-brand-50 text-brand-600 mb-2">
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-brand-50 text-semantic-primary mb-2">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">Enter Verification Code</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Enter Verification Code</h2>
+            <p className="text-xs sm:text-sm text-gray-500">
               We sent a 6-digit OTP to <span className="font-semibold text-gray-900">{mobile}</span>
             </p>
           </div>
@@ -286,7 +291,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isLoading}
-                  className="font-bold text-brand-600 hover:text-brand-700 hover:underline"
+                  className="font-bold text-semantic-primary hover:underline"
                 >
                   Resend OTP
                 </button>
@@ -315,7 +320,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             isLoading={isLoading}
             disabled={otp.length !== 6 || isLoading}
             onClick={() => handleVerifyOtp()}
-            className="w-full"
+            className="w-full rounded-lg"
           >
             Verify & Sign In
           </Button>

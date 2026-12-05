@@ -106,7 +106,7 @@ export const OtpInput: React.FC<OtpInputProps> = ({
 
   return (
     <div
-      className={cn('flex items-center justify-center gap-2 sm:gap-3', className)}
+      className={cn('flex items-center justify-center gap-1.5 sm:gap-3', className)}
       role="group"
       aria-label="OTP verification code"
     >
@@ -122,6 +122,7 @@ export const OtpInput: React.FC<OtpInputProps> = ({
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={1}
+            size={1}
             autoComplete="one-time-code"
             disabled={disabled}
             value={digit}
@@ -131,11 +132,11 @@ export const OtpInput: React.FC<OtpInputProps> = ({
             onFocus={(e) => e.target.select()}
             aria-label={'Digit ' + (i + 1) + ' of ' + length}
             className={cn(
-              'h-12 w-10 sm:h-14 sm:w-12 text-center text-xl font-bold rounded-lg border bg-white transition-all',
+              'h-11 w-9 sm:h-14 sm:w-11 text-center text-lg sm:text-xl font-bold rounded-lg border bg-white transition-all',
               'focus:outline-none',
               hasError
                 ? 'border-red-500 text-red-600 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                : 'focus:border-gray-900 focus:ring-1 focus:ring-gray-900/10',
+                : 'focus:border-semantic-primary focus:ring-1 focus:ring-semantic-primary/20',
               !hasError && (digit ? 'border-gray-800 text-gray-900 bg-gray-50/50' : 'border-gray-300 text-gray-900'),
               disabled && 'bg-gray-100 text-gray-400 cursor-not-allowed'
             )}

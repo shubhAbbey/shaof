@@ -7,6 +7,7 @@ import { Heart, ShoppingBag, Trash2, ArrowRight, Sparkles, AlertCircle, Loader2 
 import { useWishlist } from '../../context/wishlist-context';
 import { useCart } from '../../context/cart-context';
 import { useAuth } from '../../context/auth-context';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
 import { useToast } from '../../components/ui/toast';
 import { Container } from '../../components/ui/container';
 import { Heading, Text } from '../../components/ui/typography';
@@ -22,7 +23,9 @@ export default function WishlistPage() {
   const { items, itemCount, isLoading, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const { isAuthenticated, openLogin } = useAuth();
+  const { globalSettings } = useStorefrontCms();
   const { toast } = useToast();
+  const brandName = globalSettings?.siteName || 'ATEEVRA';
 
   const [movingItemId, setMovingItemId] = useState<string | null>(null);
 
@@ -57,21 +60,21 @@ export default function WishlistPage() {
     return (
       <div className="min-h-[70vh] bg-gray-50/50 py-12 sm:py-16">
         <Container size="md">
-          <Card className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl bg-white shadow-xs border-gray-100">
-            <div className="h-16 w-16 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-4">
+          <Card className="flex flex-col items-center justify-center p-6 sm:p-12 text-center rounded-lg bg-white shadow-xs border-gray-100">
+            <div className="h-16 w-16 rounded-full bg-brand-50 text-semantic-primary flex items-center justify-center mb-4">
               <Heart className="h-8 w-8" />
             </div>
             <Heading level={2} className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
               Sign In to View Your Wishlist
             </Heading>
             <Text className="text-gray-500 max-w-md mb-6 text-sm sm:text-base">
-              Save your favorite sarees, kurtis, and modern ethnic wear across devices. Sign in to view and manage your saved items.
+              Save your favorite pieces across devices on {brandName}. Sign in to view and manage your saved items.
             </Text>
             <Button
               variant="primary"
               size="lg"
               onClick={() => openLogin('/wishlist')}
-              className="rounded-xl px-8"
+              className="rounded-lg px-8"
             >
               Sign In to Continue
             </Button>
@@ -98,18 +101,18 @@ export default function WishlistPage() {
     return (
       <div className="min-h-[70vh] bg-gray-50/50 py-12 sm:py-16">
         <Container size="md">
-          <Card className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl bg-white shadow-xs border-gray-100">
-            <div className="h-20 w-20 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mb-5">
-              <Heart className="h-10 w-10 text-brand-400" />
+          <Card className="flex flex-col items-center justify-center p-6 sm:p-12 text-center rounded-lg bg-white shadow-xs border-gray-100">
+            <div className="h-20 w-20 rounded-full bg-brand-50 text-semantic-primary flex items-center justify-center mb-5">
+              <Heart className="h-10 w-10" />
             </div>
             <Heading level={2} className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
               Your Wishlist is Empty
             </Heading>
             <Text className="text-gray-500 max-w-md mb-6 text-sm sm:text-base">
-              Explore our curated handloom collections and tap the heart icon on pieces you adore to save them here for later.
+              Explore curated styles on {brandName} and tap the heart icon on pieces you love to save them here.
             </Text>
-            <Link href="/">
-              <Button variant="primary" size="lg" className="rounded-xl px-8 gap-2">
+            <Link href="/products">
+              <Button variant="primary" size="lg" className="rounded-lg px-8 gap-2">
                 <Sparkles className="h-4 w-4" />
                 Explore Collections
               </Button>
@@ -162,7 +165,7 @@ export default function WishlistPage() {
             return (
               <Card
                 key={item.id}
-                className="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition-all duration-200 hover:shadow-md hover:border-brand-200"
+                className="group relative flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition-all duration-200 hover:shadow-md hover:border-brand-200"
               >
                 {/* Thumbnail Anchor */}
                 <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100 block">
@@ -209,7 +212,7 @@ export default function WishlistPage() {
 
                 {/* Card Details */}
                 <div className="flex flex-1 flex-col p-3 sm:p-4">
-                  <Link href={productHref} className="hover:text-brand-600 transition-colors">
+                  <Link href={productHref} className="hover:text-semantic-primary transition-colors">
                     <Text className="font-semibold text-gray-900 line-clamp-1 text-sm sm:text-base leading-snug">
                       {item.title}
                     </Text>
@@ -217,7 +220,7 @@ export default function WishlistPage() {
 
                   {/* Price Row */}
                   <div className="mt-2 flex items-baseline gap-2">
-                    <span className="font-bold text-gray-900 text-sm sm:text-base">
+                    <span className="font-bold text-semantic-primary text-sm sm:text-base">
                       {typeof item.price === 'number' ? formatINR(item.price) : '₹---'}
                     </span>
                     {item.originalPrice && item.originalPrice > (item.price || 0) && (
@@ -241,7 +244,7 @@ export default function WishlistPage() {
                     >
                       {isMoving ? (
                         <>
-                          <AteevraLoader size="xs" variant="customer" className="shrink-0" />
+                          <AteevraLoader size="xs" variant="white" className="shrink-0" />
                           Moving to Bag...
                         </>
                       ) : item.inStock === false ? (

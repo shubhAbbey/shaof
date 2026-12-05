@@ -15,6 +15,12 @@ interface UiContextValue {
   closeMobileNav: () => void;
   toggleMobileNav: () => void;
 
+  // Mobile bottom-nav 2-column categories dropdown sheet
+  isMobileCategoriesOpen: boolean;
+  openMobileCategories: () => void;
+  closeMobileCategories: () => void;
+  toggleMobileCategories: () => void;
+
   // Mobile search overlay / page state
   isMobileSearchOpen: boolean;
   openMobileSearch: () => void;
@@ -31,6 +37,7 @@ const UiContext = createContext<UiContextValue | null>(null);
 export const UiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isMobileCategoriesOpen, setIsMobileCategoriesOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<string | null>(null);
 
@@ -38,9 +45,24 @@ export const UiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
   const toggleCartDrawer = useCallback(() => setIsCartDrawerOpen((prev) => !prev), []);
 
-  const openMobileNav = useCallback(() => setIsMobileNavOpen(true), []);
+  const openMobileNav = useCallback(() => {
+    setIsMobileCategoriesOpen(false);
+    setIsMobileNavOpen(true);
+  }, []);
   const closeMobileNav = useCallback(() => setIsMobileNavOpen(false), []);
   const toggleMobileNav = useCallback(() => setIsMobileNavOpen((prev) => !prev), []);
+
+  const openMobileCategories = useCallback(() => {
+    setIsMobileNavOpen(false);
+    setIsCartDrawerOpen(false);
+    setIsMobileCategoriesOpen(true);
+  }, []);
+  const closeMobileCategories = useCallback(() => setIsMobileCategoriesOpen(false), []);
+  const toggleMobileCategories = useCallback(() => {
+    setIsMobileNavOpen(false);
+    setIsCartDrawerOpen(false);
+    setIsMobileCategoriesOpen((prev) => !prev);
+  }, []);
 
   const openMobileSearch = useCallback(() => setIsMobileSearchOpen(true), []);
   const closeMobileSearch = useCallback(() => setIsMobileSearchOpen(false), []);
@@ -59,6 +81,10 @@ export const UiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         openMobileNav,
         closeMobileNav,
         toggleMobileNav,
+        isMobileCategoriesOpen,
+        openMobileCategories,
+        closeMobileCategories,
+        toggleMobileCategories,
         isMobileSearchOpen,
         openMobileSearch,
         closeMobileSearch,

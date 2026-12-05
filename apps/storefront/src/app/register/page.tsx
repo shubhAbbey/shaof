@@ -4,6 +4,7 @@ import React, { Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { sanitizeRedirectPath } from '@ecom/types';
 import { RegisterForm } from '../../components/auth/register-form';
+import { Container } from '../../components/ui/container';
 import { AteevraLoader } from '../../components/ui/ateevra-loader';
 
 function RegisterContent() {
@@ -15,19 +16,21 @@ function RegisterContent() {
   const mobile = searchParams.get('mobile') || undefined;
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
-        <RegisterForm
-          redirectUrl={redirect}
-          initialMobile={mobile}
-          onSuccess={() => router.push(redirect)}
-          onSwitchToLogin={() =>
-            router.push(
-              `/login${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`
-            )
-          }
-        />
-      </div>
+    <div className="min-h-[70vh] flex items-center justify-center py-10 sm:py-12 bg-gray-50/40">
+      <Container size="sm" className="w-full">
+        <div className="max-w-md w-full mx-auto bg-white p-5 sm:p-8 rounded-lg shadow-xs border border-gray-200 min-w-0">
+          <RegisterForm
+            redirectUrl={redirect}
+            initialMobile={mobile}
+            onSuccess={() => router.push(redirect)}
+            onSwitchToLogin={() =>
+              router.push(
+                `/login${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`
+              )
+            }
+          />
+        </div>
+      </Container>
     </div>
   );
 }

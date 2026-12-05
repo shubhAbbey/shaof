@@ -9377,4 +9377,78 @@ describe('Phase P03: Generic CMS-driven Section Renderer & Responsive Merchandis
   });
 });
 
+describe('Msite Bottom Navigation & 2-Column Categories Overlay', () => {
+  const baseDir = path.join(__dirname, '..');
+  const footerTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/footer.tsx'),
+    'utf8'
+  );
+  const bottomNavTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mobile-bottom-nav.tsx'),
+    'utf8'
+  );
+  const mobileCategorySheetTsx = fs.readFileSync(
+    path.join(baseDir, 'src/components/layout/mobile-category-sheet.tsx'),
+    'utf8'
+  );
+  const cartPageTsx = fs.readFileSync(
+    path.join(baseDir, 'src/app/cart/page.tsx'),
+    'utf8'
+  );
+
+  it('hides global Footer on msite while keeping it visible on desktop', () => {
+    assert.ok(
+      footerTsx.includes('hidden lg:block'),
+      'Footer must be hidden below lg breakpoint and shown only on desktop'
+    );
+  });
+
+  it('renders msite-only bottom nav bar with Home, Categories, Trends, Cart, Me tabs', () => {
+    assert.ok(bottomNavTsx.includes('lg:hidden'), 'Bottom nav is msite-only');
+    assert.ok(bottomNavTsx.includes('grid-cols-5'), 'Bottom nav uses 5 equal tabs');
+    for (const label of ['Home', 'Categories', 'Trends', 'Cart', 'Me']) {
+      assert.ok(bottomNavTsx.includes(`<span>${label}</span>`), `Includes ${label} tab`);
+    }
+    assert.ok(bottomNavTsx.includes('href="/trends"'), 'Trends navigates to /trends');
+    assert.ok(bottomNavTsx.includes('href="/cart"'), 'Cart navigates to /cart');
+    assert.ok(bottomNavTsx.includes('href="/account"'), 'Me navigates to /account');
+    assert.ok(
+      bottomNavTsx.includes('toggleMobileCategories'),
+      'Categories button toggles 2-column categories overlay'
+    );
+  });
+
+  it('renders strictly 2-column desktop-mirroring Categories overlay with horizontal dividers on msite', () => {
+    assert.ok(mobileCategorySheetTsx.includes('lg:hidden'), 'Categories sheet is msite-only');
+    assert.ok(
+      mobileCategorySheetTsx.includes('data-testid="mobile-categories-left-rail"'),
+      'Left column renders category names'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('data-testid="mobile-categories-right-content"'),
+      'Right column renders multi-section groups'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('divideSections'),
+      'Right column sections are divided by horizontal lines'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('data-testid="mobile-categories-search-row"'),
+      'Categories overlay includes open search bar row below header'
+    );
+    assert.ok(
+      mobileCategorySheetTsx.includes('<SearchBar'),
+      'Categories overlay embeds SearchBar component'
+    );
+    assert.ok(
+      !mobileCategorySheetTsx.includes('megamenu-overview-column'),
+      'Mobile overlay excludes desktop 3rd overview column'
+    );
+    assert.ok(
+      cartPageTsx.includes('bottom-16'),
+      'Cart mobile sticky bar sits above the msite bottom navigation bar'
+    );
+  });
+});
+
 console.log('--- ALL TESTS COMPLETED SUCCESSFULLY ---');

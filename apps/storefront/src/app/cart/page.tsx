@@ -121,7 +121,7 @@ export default function CartPage() {
   // 3. Active Cart Page
   return (
     <div className="min-h-[75vh] py-8 sm:py-12 bg-gray-50/30">
-      <Container size="xl" className="pb-28 lg:pb-0">
+      <Container size="xl" className="pb-40 lg:pb-0">
         <div className="space-y-6 sm:space-y-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-5">
@@ -492,10 +492,10 @@ export default function CartPage() {
         </div>
       </Container>
 
-      {/* Mobile Sticky Checkout Action Strip (msite only: lg:hidden) */}
+      {/* Mobile Sticky Checkout Action Strip (msite only, seated cleanly above mobile bottom nav) */}
       <div
         data-testid="cart-mobile-sticky-strip"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 shadow-lg"
+        className="lg:hidden fixed bottom-16 left-0 right-0 z-30 bg-white/95 dark:bg-card/95 backdrop-blur-md border-t border-gray-200 px-4 py-3 shadow-lg"
       >
         <div className="flex items-center justify-between gap-4 max-w-lg mx-auto">
           <div className="flex flex-col">

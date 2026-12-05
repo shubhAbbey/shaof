@@ -30,6 +30,8 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
   const [selectedCategoryIndex, setSelectedCategoryIndex] = useState<number>(0);
 
   const [arrowOffset, setArrowOffset] = useState<number>(100);
+  const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
+  const [canScrollRight, setCanScrollRight] = useState<boolean>(false);
   const navContainerRef = useRef<HTMLDivElement>(null);
 
   const categoryTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -38,6 +40,32 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
     () => [ALL_CATEGORY, ...normalizeCategories(navigation)],
     [navigation]
   );
+
+  const updateNavScrollButtons = React.useCallback(() => {
+    const el = navContainerRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(maxScroll > 2 && el.scrollLeft > 2);
+    setCanScrollRight(maxScroll > 2 && el.scrollLeft < maxScroll - 2);
+  }, []);
+
+  React.useEffect(() => {
+    updateNavScrollButtons();
+    const el = navContainerRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateNavScrollButtons, { passive: true });
+    window.addEventListener('resize', updateNavScrollButtons);
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateNavScrollButtons);
+      ro.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', updateNavScrollButtons);
+      window.removeEventListener('resize', updateNavScrollButtons);
+      ro?.disconnect();
+    };
+  }, [categories.length, updateNavScrollButtons]);
   const announcementText =
     globalSettings?.announcementText &&
     !globalSettings.announcementText.includes('₹999')
@@ -96,7 +124,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
     <header className="sticky top-0 z-40 hidden w-full bg-white shadow-xs lg:block">
       {/* 1. Announcement Strip */}
       <div className="bg-brand-900 text-white text-xs py-1.5 px-4">
-        <Container size="xl" className="flex items-center justify-between">
+        <Container size="full" className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="bg-brand-800 text-white font-bold px-2 py-0.5 rounded text-[10px] tracking-wider uppercase">
               Limited Offer
@@ -117,7 +145,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
 
       {/* 2. Main Brand & Search Bar */}
       <div className="border-b border-gray-100 py-3.5">
-        <Container size="xl" className="flex items-center justify-between gap-8">
+        <Container size="full" className="flex items-center justify-between gap-8">
           {/* Ateevra Primary Brand Logo (No device before text) */}
           <Link
             href="/"
@@ -205,16 +233,19 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
 
       {/* 3. Horizontal Category Navigation Bar */}
       <div className="relative border-b border-gray-200 bg-white">
-        <Container size="xl" className="relative flex items-center justify-between">
-          {/* Scroll Left Button */}
-          <button
-            type="button"
-            onClick={() => handleScrollNav('left')}
-            aria-label="Scroll categories left"
-            className="absolute left-1 z-10 hidden rounded-full bg-white/90 p-1 text-gray-400 shadow-md hover:text-gray-700 md:flex"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+        <Container size="full" className="relative flex items-center justify-between">
+          {/* Scroll Left Button (only rendered when categories overflow horizontally) */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={() => handleScrollNav('left')}
+              aria-label="Scroll categories left"
+              data-testid="nav-scroll-left"
+              className="absolute left-1 z-10 hidden rounded-full bg-white/95 p-1 text-gray-500 shadow-md border border-gray-100 hover:text-brand-900 md:flex"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
 
           {/* Categories List */}
           <nav
@@ -244,7 +275,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
                   }}
                   onKeyDown={(e) => handleCategoryKeyDown(e, idx)}
                   className={cn(
-                    'group relative inline-flex items-center whitespace-nowrap px-4 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 bg-transparent',
+                    'group relative inline-flex items-center whitespace-nowrap px-4 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 bg-transparent first:pl-1',
                     isActive ? 'text-brand-900 font-semibold' : 'text-gray-700 hover:text-brand-900 font-medium'
                   )}
                 >
@@ -252,7 +283,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
                   {/* Active bottom border indicator - normally underlined */}
                   {isActive && (
                     <span
-                      className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-900 rounded-full"
+                      className="absolute bottom-0 left-2 right-2 group-first:left-0 h-0.5 bg-brand-900 rounded-full"
                       aria-hidden="true"
                     />
                   )}
@@ -261,15 +292,18 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
             })}
           </nav>
 
-          {/* Scroll Right Button */}
-          <button
-            type="button"
-            onClick={() => handleScrollNav('right')}
-            aria-label="Scroll categories right"
-            className="absolute right-1 z-10 hidden rounded-full bg-white/90 p-1 text-gray-400 shadow-md hover:text-gray-700 md:flex"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          {/* Scroll Right Button (only rendered when categories overflow horizontally) */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={() => handleScrollNav('right')}
+              aria-label="Scroll categories right"
+              data-testid="nav-scroll-right"
+              className="absolute right-1 z-10 hidden rounded-full bg-white/95 p-1 text-gray-500 shadow-md border border-gray-100 hover:text-brand-900 md:flex"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
         </Container>
 
         {/* Mega Menu Dropdown */}

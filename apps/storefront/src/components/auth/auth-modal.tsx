@@ -33,7 +33,7 @@ export const AuthModal: React.FC = () => {
       />
 
       {/* Responsive Container: Desktop Dialog / Mobile Bottom Sheet */}
-      <div className="relative w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl p-6 sm:p-8 z-10 animate-slideUp sm:animate-scaleIn max-h-[90vh] overflow-y-auto mt-auto sm:my-auto">
+      <div className="relative w-full max-w-md bg-white rounded-t-lg sm:rounded-lg shadow-2xl p-5 sm:p-8 z-10 animate-slideUp sm:animate-scaleIn max-h-[90vh] overflow-y-auto mt-auto sm:my-auto min-w-0">
         {/* Close Button */}
         <button
           type="button"

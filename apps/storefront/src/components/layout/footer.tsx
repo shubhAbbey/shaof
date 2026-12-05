@@ -130,7 +130,7 @@ export const Footer: React.FC<FooterProps> = ({ navigation, globalSettings }) =>
   };
 
   return (
-    <footer className="border-t border-gray-200 bg-white pt-12 pb-8 text-gray-700">
+    <footer className="hidden lg:block border-t border-gray-200 bg-white pt-12 pb-8 text-gray-700">
       {/* 1. Value Proposition Strip */}
       <div className="border-b border-gray-100 pb-10">
         <Container size="xl">
