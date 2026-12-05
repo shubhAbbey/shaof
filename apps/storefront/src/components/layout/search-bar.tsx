@@ -28,30 +28,16 @@ import {
 import { useSearch } from '../../hooks/use-search';
 import { useRecentSearches } from '../../hooks/use-recent-searches';
 import { StorefrontProduct } from '../../lib/commerce';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
+import { normalizeCategories } from '../../data/navigation';
 import { cn } from '../../lib/utils';
 import { AteevraLoader } from '../ui/ateevra-loader';
-
-export const TRENDING_SEARCHES = [
-  'Kurta Sets',
-  'Oversized T-Shirts',
-  'Floral Maxi Dresses',
-  'Linen Shirts',
-  'Embroidered Sarees',
-  'Cargo Pants',
-];
-
-export const POPULAR_CATEGORIES = [
-  { name: 'Women Ethnic', href: '/category/women' },
-  { name: 'Men Topwear', href: '/category/men' },
-  { name: 'Curve + Plus', href: '/category/curve-plus' },
-  { name: 'Dresses', href: '/category/women-dresses' },
-  { name: 'Sale Store', href: '/sale' },
-];
 
 export interface SearchBarProps {
   className?: string;
   placeholder?: string;
   autoFocus?: boolean;
+  variant?: 'default' | 'maroon';
   onSearchSubmit?: (query: string) => void;
   trendingSearches?: string[];
   popularCategories?: { name: string; href: string }[];
@@ -76,15 +62,33 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   className,
   placeholder = 'Search for kurtas, dresses, t-shirts, brands and more...',
   autoFocus = false,
+  variant = 'default',
   onSearchSubmit,
   trendingSearches,
   popularCategories,
 }) => {
+  const isMaroonVariant = variant === 'maroon';
   const router = useRouter();
-  const activeTrendingSearches =
-    trendingSearches && trendingSearches.length > 0 ? trendingSearches : TRENDING_SEARCHES;
-  const activePopularCategories =
-    popularCategories && popularCategories.length > 0 ? popularCategories : POPULAR_CATEGORIES;
+  const { globalSettings, headerNav } = useStorefrontCms();
+  const activeTrendingSearches = React.useMemo(() => {
+    const raw =
+      trendingSearches && trendingSearches.length > 0
+        ? trendingSearches
+        : globalSettings?.trendingSearches;
+    return Array.isArray(raw) ? raw.filter(Boolean) : [];
+  }, [trendingSearches, globalSettings?.trendingSearches]);
+
+  const activePopularCategories = React.useMemo(() => {
+    if (popularCategories && popularCategories.length > 0) {
+      return popularCategories;
+    }
+    if (Array.isArray(headerNav) && headerNav.length > 0) {
+      return normalizeCategories(headerNav)
+        .slice(0, 6)
+        .map((c) => ({ name: c.name, href: c.href }));
+    }
+    return [];
+  }, [popularCategories, headerNav]);
 
   const { query, setQuery, suggestions, isLoadingSuggestions, error, clear } = useSearch({
     debounceMs: 250,
@@ -351,8 +355,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div ref={containerRef} className={cn('relative w-full max-w-2xl', className)}>
       {/* Search Input Form */}
-      <form onSubmit={handleSubmit} className="relative flex items-center">
-        <div className="pointer-events-none absolute left-3.5 flex items-center text-gray-400">
+      <form onSubmit={handleSubmit} className="group relative flex items-center">
+        <div className="pointer-events-none absolute left-3.5 flex items-center text-gray-400 transition-colors">
           <Search className="h-4 w-4" />
         </div>
 
@@ -379,7 +383,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ? `suggestion-item-${activeIndex}`
               : undefined
           }
-          className="h-10 w-full rounded-full border border-[#6b7280] bg-gray-50/90 pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-500 transition-all hover:border-[#4b5563] focus:border-brand-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-900/25"
+          className={cn(
+            'w-full rounded-md bg-white pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-500 transition-all focus:outline-none',
+            isMaroonVariant
+              ? 'h-9 border border-white/90 hover:border-white focus:border-white focus:ring-2 focus:ring-white/40 shadow-2xs'
+              : 'h-10 border border-[#6b7280] hover:border-[#4b5563] focus:border-brand-900 focus:ring-2 focus:ring-brand-900/25'
+          )}
         />
 
         {/* Right Loading Spinner or Clear Button */}
@@ -390,7 +399,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               type="button"
               onClick={handleClear}
               aria-label="Clear search"
-              className="flex items-center text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
+              className="flex items-center rounded p-0.5 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900"
             >
               <X className="h-4 w-4" />
             </button>
@@ -760,61 +769,65 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               )}
 
               {/* Trending Searches */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                  <TrendingUp className="h-3.5 w-3.5 text-brand-600" />
-                  <span>Trending Searches</span>
+              {activeTrendingSearches.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    <TrendingUp className="h-3.5 w-3.5 text-brand-600" />
+                    <span>Trending Searches</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeTrendingSearches.map((item, idx) => {
+                      const isItemActive = activeIndex === idx;
+                      return (
+                        <button
+                          key={item}
+                          id={`suggestion-item-${idx}`}
+                          role="option"
+                          aria-selected={isItemActive}
+                          type="button"
+                          onClick={() => handleSelectTrending(item)}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                            isItemActive
+                              ? 'bg-brand-600 text-white shadow-xs'
+                              : 'bg-gray-100 text-gray-700 hover:bg-brand-50 hover:text-brand-700'
+                          )}
+                        >
+                          <Sparkles className="h-3 w-3 text-brand-500" />
+                          <span>{item}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeTrendingSearches.map((item, idx) => {
-                    const isItemActive = activeIndex === idx;
-                    return (
-                      <button
-                        key={item}
-                        id={`suggestion-item-${idx}`}
-                        role="option"
-                        aria-selected={isItemActive}
-                        type="button"
-                        onClick={() => handleSelectTrending(item)}
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                          isItemActive
-                            ? 'bg-brand-600 text-white shadow-xs'
-                            : 'bg-gray-100 text-gray-700 hover:bg-brand-50 hover:text-brand-700'
-                        )}
-                      >
-                        <Sparkles className="h-3 w-3 text-brand-500" />
-                        <span>{item}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              )}
 
               {/* Popular Categories */}
-              <div className="space-y-2 border-t border-gray-100 pt-3">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                  <FolderTree className="h-3.5 w-3.5 text-brand-600" />
-                  <span>Explore Popular Categories</span>
+              {activePopularCategories.length > 0 && (
+                <div className="space-y-2 border-t border-gray-100 pt-3">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    <FolderTree className="h-3.5 w-3.5 text-brand-600" />
+                    <span>Explore Popular Categories</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activePopularCategories.map((cat) => (
+                      <button
+                        key={cat.name}
+                        type="button"
+                        onClick={() => {
+                          setIsOpen(false);
+                          router.push(cat.href);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-gray-50 border border-gray-200/80 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 transition-colors"
+                      >
+                        <span>{cat.name}</span>
+                        <ChevronRight className="h-3 w-3 opacity-50" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activePopularCategories.map((cat) => (
-                    <button
-                      key={cat.name}
-                      type="button"
-                      onClick={() => {
-                        setIsOpen(false);
-                        router.push(cat.href);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-gray-50 border border-gray-200/80 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 transition-colors"
-                    >
-                      <span>{cat.name}</span>
-                      <ChevronRight className="h-3 w-3 opacity-50" />
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
           )}
         </div>

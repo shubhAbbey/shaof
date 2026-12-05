@@ -93,12 +93,9 @@ export const PdpImageGallery: React.FC<PdpImageGalleryProps> = ({
   const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  const safeImages =
-    images && images.length > 0
-      ? images
-      : ['https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80'];
+  const safeImages = images && images.length > 0 ? images : [];
 
-  const currentImage = safeImages[activeImageIndex] || safeImages[0];
+  const currentImage = safeImages[activeImageIndex] || safeImages[0] || '';
 
   const handleCloseMobileViewer = useCallback(() => {
     setIsMobileViewerOpen(false);
@@ -140,6 +137,7 @@ export const PdpImageGallery: React.FC<PdpImageGalleryProps> = ({
   const handleNextImage = useCallback(
     (e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
+      if (safeImages.length <= 1) return;
       onSelectImage((activeImageIndex + 1) % safeImages.length);
       setPan({ x: 0, y: 0 });
     },
@@ -149,14 +147,16 @@ export const PdpImageGallery: React.FC<PdpImageGalleryProps> = ({
   const handlePrevImage = useCallback(
     (e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
+      if (safeImages.length <= 1) return;
       onSelectImage((activeImageIndex - 1 + safeImages.length) % safeImages.length);
       setPan({ x: 0, y: 0 });
     },
     [activeImageIndex, safeImages.length, onSelectImage]
   );
 
-  // Mobile Image Tap: Open Dedicated Full Viewer
+  // Mobile Image Tap: Open Dedicated Full Viewer when media exists
   const handleMainImageClick = useCallback(() => {
+    if (!currentImage) return;
     // Only open mobile full-screen viewer on mobile viewports (< 768px)
     if (typeof window !== 'undefined') {
       const isMobile =
@@ -168,7 +168,7 @@ export const PdpImageGallery: React.FC<PdpImageGalleryProps> = ({
         setPan({ x: 0, y: 0 });
       }
     }
-  }, []);
+  }, [currentImage]);
 
   // Mobile Zoom In/Out/Reset
   const handleMobileZoomIn = useCallback(() => {

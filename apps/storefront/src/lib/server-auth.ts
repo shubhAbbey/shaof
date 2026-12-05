@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { config } from '../config';
 
 export interface AdminSession {
   userId: string;
@@ -38,7 +39,7 @@ export async function requireSuperAdminServerSession(currentPath: string): Promi
     redirect(`/admin/login?redirect=${encodeURIComponent(currentPath)}`);
   }
 
-  const backendUrl = process.env.MEDUSA_BACKEND_URL || 'http://127.0.0.1:9000';
+  const backendUrl = config.medusa.baseUrl;
   let res: Response | null = null;
   try {
     res = await fetch(`${backendUrl}/admin/auth/session`, {
@@ -92,7 +93,7 @@ export async function requireMerchantServerSession(
     redirect(`/merchant/login?redirect=${encodeURIComponent(currentPath)}`);
   }
 
-  const backendUrl = process.env.MEDUSA_BACKEND_URL || 'http://127.0.0.1:9000';
+  const backendUrl = config.medusa.baseUrl;
   let res: Response | null = null;
   try {
     res = await fetch(`${backendUrl}/merchant/auth/session`, {

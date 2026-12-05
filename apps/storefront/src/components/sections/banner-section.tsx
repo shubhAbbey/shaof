@@ -28,6 +28,7 @@ export const BannerSection: React.FC<BannerSectionProps> = ({ section }) => {
                 src={imageUrl}
                 alt={section.media?.alternativeText || section.title}
                 fill
+                sizes="(max-width: 1280px) 100vw, 1200px"
                 className="object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-gray-950/90 via-gray-900/60 to-transparent" />

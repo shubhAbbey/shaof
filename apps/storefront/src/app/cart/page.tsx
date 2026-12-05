@@ -67,18 +67,18 @@ export default function CartPage() {
   // 1. Initial Loading Skeleton
   if (isLoading) {
     return (
-      <div className="min-h-[70vh] py-8 bg-gray-50/30">
+      <main className="min-h-[75vh] py-8 bg-gray-50/30">
         <Container size="xl">
           <CartSkeleton />
         </Container>
-      </div>
+      </main>
     );
   }
 
   // 2. Empty Cart State
   if (isEmpty) {
     return (
-      <div className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/20">
+      <main className="min-h-[75vh] py-16 flex items-center justify-center bg-gray-50/20">
         <Container size="md">
           <div className="bg-white rounded-lg p-8 sm:p-12 shadow-xs border border-gray-100 text-center space-y-6 max-w-lg mx-auto">
             <div className="h-24 w-24 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
@@ -114,13 +114,13 @@ export default function CartPage() {
             </div>
           </div>
         </Container>
-      </div>
+      </main>
     );
   }
 
   // 3. Active Cart Page
   return (
-    <div className="min-h-[75vh] py-8 sm:py-12 bg-gray-50/30">
+    <main className="min-h-[75vh] py-8 sm:py-12 bg-gray-50/30">
       <Container size="xl" className="pb-40 lg:pb-0">
         <div className="space-y-6 sm:space-y-8">
           {/* Header */}
@@ -519,6 +519,6 @@ export default function CartPage() {
           </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

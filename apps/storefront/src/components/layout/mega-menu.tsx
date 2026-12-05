@@ -6,6 +6,8 @@ import Image from 'next/image';
 import type { NavCategory, NavLinkItem } from '../../types/navigation';
 import { Badge } from '../ui/badge';
 import { ArrowRight, Sparkles, Flame, LayoutGrid, ChevronRight } from 'lucide-react';
+import { getStrapiMediaUrl } from '../../lib/strapi-client';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
 import { cn } from '../../lib/utils';
 
 export interface MegaMenuProps {
@@ -16,172 +18,22 @@ export interface MegaMenuProps {
   arrowOffset?: number;
 }
 
-const SUBCATEGORY_THUMBNAILS: Record<string, string> = {
-  // Women
-  '/category/women-kurta-sets': 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=240&q=80',
-  '/category/women-sarees': 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=240&q=80',
-  '/category/women-lehengas': 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=240&q=80',
-  '/category/women-anarkali': 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=240&q=80',
-  '/category/women-ethnic-bottoms': 'https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=240&q=80',
-  '/category/women-ethnic-dresses': 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=240&q=80',
-  '/category/women-dupattas': 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=240&q=80',
-  '/category/women-dresses': 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=240&q=80',
-  '/category/women-tops': 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=240&q=80',
-  '/category/women-shirts': 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=240&q=80',
-  '/category/women-jeans': 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=240&q=80',
-  '/category/women-trousers': 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=240&q=80',
-  '/category/women-coords': 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=240&q=80',
-  '/category/women-jackets': 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=240&q=80',
-  '/category/women-skirts': 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=240&q=80',
-  '/category/women-wedding': 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=240&q=80',
-  '/category/women-party': 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=240&q=80',
-  '/category/women-party-wear': 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=240&q=80',
-  '/category/women-handblock': 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=240&q=80',
-  '/category/women-gowns': 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=240&q=80',
-  '/category/women-indo-western': 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=240&q=80',
-  '/category/women-silk': 'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=240&q=80',
-  '/category/women-heels': 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=240&q=80',
-  '/category/women-juttis': 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=240&q=80',
-  '/category/women-handbags': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=240&q=80',
-  '/category/women-jewellery': 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=240&q=80',
-  '/category/women-accessories': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=240&q=80',
-  // Men
-  '/category/men-casual-shirts': 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=240&q=80',
-  '/category/men-formal-shirts': 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=240&q=80',
-  '/category/men-oversized-tshirts': 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=240&q=80',
-  '/category/men-polo-tshirts': 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=240&q=80',
-  '/category/men-jackets': 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=240&q=80',
-  '/category/men-jeans': 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=240&q=80',
-  '/category/men-chinos': 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=240&q=80',
-  '/category/men-cargos': 'https://images.unsplash.com/photo-1517445312882-bc9910d016b7?auto=format&fit=crop&w=240&q=80',
-  '/category/men-joggers': 'https://images.unsplash.com/photo-1517445312882-bc9910d016b7?auto=format&fit=crop&w=240&q=80',
-  '/category/men-kurtas': 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=240&q=80',
-  '/category/men-nehru-jackets': 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=240&q=80',
-  '/category/men-sneakers': 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=240&q=80',
-  '/category/men-watches': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=240&q=80',
-  // Curve + Plus
-  '/category/plus-kurtis': 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=240&q=80',
-  '/category/plus-wrap-dresses': 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=240&q=80',
-  '/category/plus-jeans': 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=240&q=80',
-  '/category/plus-tunics': 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=240&q=80',
-  // Kids
-  '/category/kids-boys-tshirts': 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=240&q=80',
-  '/category/kids-girls-dresses': 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=240&q=80',
-  '/category/kids-infants-rompers': 'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=240&q=80',
-  '/category/kids-boys-kurtas': 'https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=240&q=80',
-  // Home & Living
-  '/category/home-bedsheets': 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=240&q=80',
-  '/category/home-curtains': 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=240&q=80',
-  '/category/home-candles': 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=240&q=80',
-  // Beauty
-  '/category/beauty-lips': 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=240&q=80',
-  '/category/beauty-serums': 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=240&q=80',
-  // Top-level categories fallback
-  '/category/women': 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=240&q=80',
-  '/category/men': 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=240&q=80',
-  '/category/curve-plus': 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=240&q=80',
-  '/category/kids': 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=240&q=80',
-  '/category/home-living': 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=240&q=80',
-  '/category/beauty': 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=240&q=80',
-  // Collections & All-Store Highlights
-  '/collections/summer-meadow': 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=240&q=80',
-  '/collections/festive-glam': 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=240&q=80',
-  '/collections/men-linen': 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=240&q=80',
-  '/collections/curve-curated': 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=240&q=80',
-  '/sale': 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=240&q=80',
-  '/products': 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=240&q=80',
-};
-
-const KEYWORD_THUMBNAILS: Array<[RegExp, string]> = [
-  [/kurta|kurti/i, 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=240&q=80'],
-  [/saree/i, 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=240&q=80'],
-  [/lehenga|dupatta/i, 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=240&q=80'],
-  [/anarkali|gown/i, 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=240&q=80'],
-  [/palazzo|ethnic pant|bottom/i, 'https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=240&q=80'],
-  [/co-ord|coord/i, 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=240&q=80'],
-  [/jacket|shrug|blazer/i, 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=240&q=80'],
-  [/silk/i, 'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=240&q=80'],
-  [/party|sparkle/i, 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=240&q=80'],
-  [/handblock|print/i, 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=240&q=80'],
-  [/wedding/i, 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=240&q=80'],
-  [/dress|jumpsuit|frock/i, 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=240&q=80'],
-  [/top|tunic/i, 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=240&q=80'],
-  [/shirt|polo|tee|t-shirt/i, 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=240&q=80'],
-  [/jean|denim|trouser|chino|cargo|jogger|short/i, 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=240&q=80'],
-  [/shoe|sneaker|heel|jutti|loafer|sandal/i, 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=240&q=80'],
-  [/bag|clutch|wallet/i, 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=240&q=80'],
-  [/jewel/i, 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=240&q=80'],
-  [/watch|sunglass/i, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=240&q=80'],
-  [/under|off|discount|deal|sale|clearance/i, 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=240&q=80'],
-  [/boy|girl|kid|infant|romper/i, 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=240&q=80'],
-  [/bed|quilt|cushion|curtain|candle|decor|home/i, 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=240&q=80'],
-  [/lip|serum|beauty|makeup/i, 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=240&q=80'],
-  [/arrival|festive|meadow/i, 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=240&q=80'],
-  [/linen|cotton/i, 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=240&q=80'],
-  [/curve|confident|fit/i, 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=240&q=80'],
-];
-
-const TRENDING_EDITS = [
-  {
-    title: 'Party Wear',
-    href: '/collections/festive-glam',
-    image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    title: 'Office Wear',
-    href: '/collections/capsule',
-    image: 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    title: 'Festive Wear',
-    href: '/collections/festive-edit',
-    image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    title: 'Casual Wear',
-    href: '/collections/men-linen',
-    image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    title: 'Summer Edit',
-    href: '/collections/summer-meadow',
-    image: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    title: 'Sale Picks',
-    href: '/sale',
-    image: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=240&q=80',
-  },
-];
-
-function getThumbnailForItem(href: string, label = '', categoryHandle?: string): string {
-  const cleanHref = href.split('?')[0];
-  if (SUBCATEGORY_THUMBNAILS[href]) return SUBCATEGORY_THUMBNAILS[href];
-  if (SUBCATEGORY_THUMBNAILS[cleanHref]) return SUBCATEGORY_THUMBNAILS[cleanHref];
-
-  for (const [pattern, url] of KEYWORD_THUMBNAILS) {
-    if (pattern.test(label) || pattern.test(href)) return url;
-  }
-
-  if (href.includes('women')) return SUBCATEGORY_THUMBNAILS['/category/women'];
-  if (href.includes('men')) return SUBCATEGORY_THUMBNAILS['/category/men'];
-  if (href.includes('plus')) return SUBCATEGORY_THUMBNAILS['/category/curve-plus'];
-  if (href.includes('kids')) return SUBCATEGORY_THUMBNAILS['/category/kids'];
-  if (href.includes('home')) return SUBCATEGORY_THUMBNAILS['/category/home-living'];
-  if (href.includes('beauty')) return SUBCATEGORY_THUMBNAILS['/category/beauty'];
-  if (categoryHandle && SUBCATEGORY_THUMBNAILS[`/category/${categoryHandle}`]) {
-    return SUBCATEGORY_THUMBNAILS[`/category/${categoryHandle}`];
-  }
-  return SUBCATEGORY_THUMBNAILS['/category/women'];
-}
-
 export function renderMegaMenuCircularTile(
   item: NavLinkItem,
   idx: number,
-  catHandle: string,
+  _catHandle: string,
   onSelect: () => void,
   sizeClass = 'h-16 w-16'
 ) {
+  const resolvedImg = item.image ? getStrapiMediaUrl(item.image) || item.image : undefined;
+  const initials = (item.label || '')
+    .split(/[\s/&+-]+/)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('');
+
   return (
     <Link
       key={item.href + item.label + idx}
@@ -191,17 +43,23 @@ export function renderMegaMenuCircularTile(
     >
       <div
         className={cn(
-          'relative rounded-full overflow-hidden border border-gray-200 bg-gray-50 transition-all group-hover:border-brand-900 group-hover:ring-2 group-hover:ring-brand-900/20',
+          'relative rounded-full overflow-hidden border border-gray-200 bg-brand-50/50 flex items-center justify-center transition-all group-hover:border-brand-900 group-hover:ring-2 group-hover:ring-brand-900/20',
           sizeClass
         )}
       >
-        <Image
-          src={getThumbnailForItem(item.href, item.label, catHandle)}
-          alt={item.label}
-          fill
-          sizes="72px"
-          className="object-cover object-center group-hover:scale-105 transition-transform duration-200"
-        />
+        {resolvedImg ? (
+          <Image
+            src={resolvedImg}
+            alt={item.label}
+            fill
+            sizes="72px"
+            className="object-cover object-center group-hover:scale-105 transition-transform duration-200"
+          />
+        ) : (
+          <span className="text-xs font-bold tracking-wider text-brand-900">
+            {initials || <LayoutGrid className="h-4 w-4" />}
+          </span>
+        )}
       </div>
       {(item.isHot || item.isNew) && (
         <span
@@ -290,14 +148,18 @@ export const MegaMenuFeaturedCards: React.FC<{
             onClick={onSelect}
             className="group flex items-center gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50/70 p-2.5 transition-all hover:border-brand-900/40 hover:bg-brand-50/20 hover:shadow-sm"
           >
-            <div className="relative h-14 w-12 sm:h-16 sm:w-14 rounded-lg overflow-hidden shrink-0 border border-gray-200 bg-white">
-              <Image
-                src={feat.image || getThumbnailForItem(feat.href, feat.title, activeCategory.handle)}
-                alt={feat.title}
-                fill
-                sizes="56px"
-                className="object-cover object-center group-hover:scale-105 transition-transform"
-              />
+            <div className="relative h-14 w-12 sm:h-16 sm:w-14 rounded-lg overflow-hidden shrink-0 border border-gray-200 bg-brand-50/70 flex items-center justify-center">
+              {feat.image ? (
+                <Image
+                  src={getStrapiMediaUrl(feat.image) || feat.image}
+                  alt={feat.title}
+                  fill
+                  sizes="56px"
+                  className="object-cover object-center group-hover:scale-105 transition-transform"
+                />
+              ) : (
+                <Sparkles className="h-5 w-5 text-brand-900" />
+              )}
             </div>
             <div className="flex-1 min-w-0">
               {feat.badge && (
@@ -320,47 +182,44 @@ export const MegaMenuFeaturedCards: React.FC<{
   );
 };
 
-/** Shared Trending Now visual cards strip used inside desktop MegaMenu and mobile Categories sheet. */
+/** Shared Trending Now strip populated strictly from CMS globalSettings.trendingSearches. */
 export const MegaMenuTrendingSection: React.FC<{
   onSelect: () => void;
   compact?: boolean;
-}> = ({ onSelect, compact = false }) => (
-  <div className="border-t border-gray-200 pt-4 pb-2">
-    <div className="flex items-center justify-between mb-3">
-      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
-        <Flame className="h-3.5 w-3.5 text-brand-900" />
-        <span>Trending Now</span>
-      </h4>
-      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-900">
-        <Sparkles className="h-3 w-3" />
-        Curated Edits
-      </span>
+}> = ({ onSelect }) => {
+  const { globalSettings } = useStorefrontCms();
+  const trending = Array.isArray(globalSettings?.trendingSearches)
+    ? globalSettings.trendingSearches.filter(Boolean)
+    : [];
+
+  if (trending.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="border-t border-gray-200 pt-4 pb-2">
+      <div className="flex items-center justify-between mb-3">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
+          <Flame className="h-3.5 w-3.5 text-brand-900" />
+          <span>Trending Now</span>
+        </h4>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {trending.map((term) => (
+          <Link
+            key={term}
+            href={`/search?q=${encodeURIComponent(term)}`}
+            onClick={onSelect}
+            className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-700 hover:border-brand-900/40 hover:bg-brand-50/40 hover:text-brand-900 transition-colors"
+          >
+            <Sparkles className="h-3 w-3 text-brand-900" />
+            <span>{term}</span>
+          </Link>
+        ))}
+      </div>
     </div>
-    <div className={cn('grid gap-2.5', compact ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-6')}>
-      {TRENDING_EDITS.map((edit) => (
-        <Link
-          key={edit.title}
-          href={edit.href}
-          onClick={onSelect}
-          className="group flex flex-col items-center text-center gap-1.5"
-        >
-          <div className="relative w-full aspect-[4/5] rounded-lg overflow-hidden border border-gray-200 bg-gray-50 group-hover:border-brand-900/50 transition-colors">
-            <Image
-              src={edit.image}
-              alt={edit.title}
-              fill
-              sizes="110px"
-              className="object-cover object-center group-hover:scale-105 transition-transform duration-300"
-            />
-          </div>
-          <span className="text-[11px] font-medium text-gray-700 group-hover:text-brand-900">
-            {edit.title}
-          </span>
-        </Link>
-      ))}
-    </div>
-  </div>
-);
+  );
+};
 
 export const MegaMenu: React.FC<MegaMenuProps> = ({
   category,

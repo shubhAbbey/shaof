@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: DynamicCmsPageProps): Promise
 
   if (!page) {
     return {
-      title: 'Page Not Found | Fashion Ecommerce MVP',
+      title: 'Page Not Found | Ateevra',
       robots: { index: false, follow: false },
     };
   }

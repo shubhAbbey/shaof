@@ -125,7 +125,7 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
     : '/';
 
   return (
-    <div className="min-h-screen bg-white pb-16">
+    <main className="min-h-screen bg-white pb-16">
       {/* 1. Breadcrumbs & Mobile Back Header */}
       <div className="border-b border-gray-100 bg-gray-50/50 py-3">
         <Container size="xl">
@@ -586,7 +586,7 @@ export const PdpView: React.FC<PdpViewProps> = ({ product, relatedProducts = [] 
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 };
 PdpView.displayName = 'PdpView';

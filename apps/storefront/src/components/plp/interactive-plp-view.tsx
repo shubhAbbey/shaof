@@ -42,6 +42,7 @@ export interface InteractivePlpViewProps {
   };
   emptyTitle?: string;
   emptyDescription?: string;
+  headingLevel?: 1 | 2;
 }
 
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
@@ -66,6 +67,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
   contextParams = {},
   emptyTitle = 'No Products Found',
   emptyDescription = 'We currently do not have items matching your selection. Try clearing some filters to explore more styles.',
+  headingLevel = 1,
 }) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -444,7 +446,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
                   <span>{badge}</span>
                 </div>
               )}
-              <Heading level={1} className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight">
+              <Heading level={headingLevel} className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight">
                 {title}
               </Heading>
               {subtitle && (
@@ -629,7 +631,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
           </aside>
 
           {/* Product Grid Area */}
-          <main className="lg:col-span-3">
+          <div className="lg:col-span-3">
             {/* Accessible status announcement for screen readers */}
             <div className="sr-only" role="status" aria-live="polite">
               {isLoading
@@ -729,7 +731,7 @@ export const InteractivePlpView: React.FC<InteractivePlpViewProps> = ({
                 <div ref={observerTargetRef} className="h-10 w-full" aria-hidden="true" />
               </>
             )}
-          </main>
+          </div>
         </div>
 
         {/* 6. Mobile Filter Drawer */}

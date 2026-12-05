@@ -22,7 +22,13 @@ export function constructMetadata({
   canonicalUrl,
   noIndex = false,
 }: SeoOptions = {}): Metadata {
-  const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+  const normalizedTitle = title?.trim();
+  const fullTitle = normalizedTitle
+    ? normalizedTitle === SITE_NAME ||
+      normalizedTitle.toLowerCase().endsWith(`| ${SITE_NAME.toLowerCase()}`)
+      ? normalizedTitle
+      : `${normalizedTitle} | ${SITE_NAME}`
+    : SITE_NAME;
   const canonical = canonicalUrl ? (canonicalUrl.startsWith('http') ? canonicalUrl : `${SITE_URL}${canonicalUrl}`) : undefined;
 
   return {

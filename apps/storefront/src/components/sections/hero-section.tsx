@@ -33,19 +33,6 @@ export interface HeroCardProps {
   index: number;
 }
 
-const DEFAULT_CARD_IMAGES: Record<'left' | 'right', string[]> = {
-  left: [
-    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80',
-  ],
-  right: [
-    'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=80',
-  ],
-};
-
 export const HeroCard: React.FC<HeroCardProps> = ({
   card,
   className,
@@ -54,10 +41,6 @@ export const HeroCard: React.FC<HeroCardProps> = ({
 }) => {
   const imageUrl = getStrapiMediaUrl(card.media?.url);
   const { validatedCta } = card;
-
-  // Fallback high-quality curated fashion image so each brick visibly displays a clear image
-  const finalImageUrl =
-    imageUrl || DEFAULT_CARD_IMAGES[position]?.[index] || DEFAULT_CARD_IMAGES[position]?.[0];
 
   const isClickable = Boolean(validatedCta?.isValid && validatedCta?.href);
 
@@ -70,11 +53,11 @@ export const HeroCard: React.FC<HeroCardProps> = ({
         className
       )}
     >
-      {/* Clear Image in Complete Space */}
-      {finalImageUrl && (
+      {/* CMS Media or Editorial Surface */}
+      {imageUrl ? (
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <Image
-            src={finalImageUrl}
+            src={imageUrl}
             alt={card.media?.alternativeText || card.title}
             fill
             sizes="(min-width: 1024px) 25vw, 100vw"
@@ -85,6 +68,11 @@ export const HeroCard: React.FC<HeroCardProps> = ({
           {/* Subtle bottom gradient scrim so title text remains legible over any photo */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
         </div>
+      ) : (
+        <div
+          className="absolute inset-0 z-0 bg-gradient-to-br from-[#881337] via-brand-900 to-gray-950 pointer-events-none"
+          style={{ backgroundColor: BRAND_EDITORIAL_COLOR }}
+        />
       )}
 
       {/* Content: Only Title and Image */}
@@ -127,9 +115,16 @@ export const HeroCard: React.FC<HeroCardProps> = ({
 export interface HeroCarouselProps {
   slides: ValidatedHeroSlide[];
   mode: AdaptedHeroSection['mode'];
+  showTitle?: boolean;
+  showSubtitle?: boolean;
 }
 
-export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
+export const HeroCarousel: React.FC<HeroCarouselProps> = ({
+  slides,
+  mode,
+  showTitle = true,
+  showSubtitle = true,
+}) => {
   const totalSlides = slides.length;
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(totalSlides > 1);
@@ -321,7 +316,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
           const slideHref =
             (slide?.validatedCta?.isValid && slide?.validatedCta?.href) ||
             slide?.ctaLink ||
-            '/collections/festive-edit';
+            '';
           const slideExternal = Boolean(slide?.validatedCta?.isExternal);
           const slideAlt =
             slide?.media?.alternativeText || slide?.title || 'Featured Campaign';
@@ -353,16 +348,53 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides, mode }) => {
                     src={slideDesktopUrl}
                     alt={slideAlt}
                     fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
                     priority={idx === 0}
                     className="object-cover object-[50%_20%] opacity-100"
                   />
                 </picture>
               ) : (
                 <div
-                  className="absolute inset-0 bg-[#881337] bg-gradient-to-br from-[#881337] via-brand-900 to-gray-950"
+                  className="absolute inset-0 bg-[#881337] bg-gradient-to-br from-[#881337] via-brand-900 to-gray-950 flex items-center"
                   style={{ backgroundColor: BRAND_EDITORIAL_COLOR }}
                   data-testid="editorial-fallback-surface"
-                />
+                >
+                  <div
+                    className={cn(
+                      'w-full px-6 sm:px-10 lg:px-14 pt-20 pb-8 lg:py-8 flex flex-col gap-3',
+                      slide?.textAlignment === 'center'
+                        ? 'items-center text-center'
+                        : slide?.textAlignment === 'right'
+                        ? 'items-end text-right'
+                        : 'items-start text-left'
+                    )}
+                  >
+                    {slide?.badgeText && (
+                      <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest text-white backdrop-blur-xs">
+                        {slide.badgeText}
+                      </span>
+                    )}
+                    {showTitle && slide?.title && (
+                      <Heading
+                        level={2}
+                        size="xl"
+                        className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight max-w-2xl drop-shadow-sm"
+                      >
+                        {slide.title}
+                      </Heading>
+                    )}
+                    {showSubtitle && slide?.subtitle && (
+                      <p className="text-xs sm:text-sm lg:text-base text-white/90 max-w-xl leading-relaxed">
+                        {slide.subtitle}
+                      </p>
+                    )}
+                    {slide?.ctaText && slideHref && (
+                      <span className="mt-1 inline-flex items-center rounded-full bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-brand-950 shadow-md">
+                        {slide.ctaText}
+                      </span>
+                    )}
+                  </div>
+                </div>
               )}
 
               {/* Accessible full-surface interactive link for this specific slide */}
@@ -460,6 +492,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   // Defensively adapt CMS section payload
   const adapted = adaptHeroSection(section, allowedExternalHosts);
   const { layoutVariant, slides, leftCards, rightCards, mode } = adapted;
+  const canShowTitle = section.showTitle !== false && !section.hideTitle;
+  const canShowSubtitle = section.showSubtitle !== false && !section.hideSubtitle;
 
   if (layoutVariant === 'three_column') {
     return (
@@ -498,12 +532,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </aside>
 
             {/* Central Hero Slider (6 Columns on Desktop, Full Width on Tablet/Mobile) */}
-            <main
+            <div
               data-testid="hero-center-column"
               className="col-span-1 lg:col-span-6 flex flex-col justify-center min-w-0 h-full w-full"
             >
-              <HeroCarousel slides={slides} mode={mode} />
-            </main>
+              <HeroCarousel
+                slides={slides}
+                mode={mode}
+                showTitle={canShowTitle}
+                showSubtitle={canShowSubtitle}
+              />
+            </div>
 
             {/* Right Column Stack (3 Columns on Desktop, Hidden on Tablet & Mobile) */}
             <aside
@@ -544,7 +583,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       className="w-full bg-white pt-0 pb-2 sm:pb-3 lg:py-4"
     >
       <Container size="xl" className="w-full px-0 lg:px-8">
-        <HeroCarousel slides={slides} mode={mode} />
+        <HeroCarousel
+          slides={slides}
+          mode={mode}
+          showTitle={canShowTitle}
+          showSubtitle={canShowSubtitle}
+        />
       </Container>
     </section>
   );

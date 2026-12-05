@@ -7,6 +7,7 @@ import { ArrowRight, ChevronRight, LayoutGrid, X } from 'lucide-react';
 import type { CmsCategoryNavItemDto } from '@ecom/types';
 import { ALL_CATEGORY, normalizeCategories } from '../../data/navigation';
 import { useUi } from '../../providers/ui-provider';
+import { useStorefrontCms } from '../../context/storefront-cms-context';
 import { cn } from '../../lib/utils';
 import { SearchBar } from './search-bar';
 import {
@@ -26,9 +27,20 @@ export interface MobileCategorySheetProps {
  */
 export const MobileCategorySheet: React.FC<MobileCategorySheetProps> = ({ navigation }) => {
   const { isMobileCategoriesOpen, closeMobileCategories } = useUi();
+  const { globalSettings } = useStorefrontCms();
   const pathname = usePathname();
   const router = useRouter();
   const rightPaneRef = useRef<HTMLDivElement | null>(null);
+
+  const popularCategories = useMemo(
+    () =>
+      Array.isArray(navigation) && navigation.length > 0
+        ? normalizeCategories(navigation)
+            .slice(0, 6)
+            .map((c) => ({ name: c.name, href: c.href }))
+        : undefined,
+    [navigation]
+  );
 
   const railCategories = useMemo(() => {
     const merged = [ALL_CATEGORY, ...normalizeCategories(navigation)];
@@ -112,6 +124,8 @@ export const MobileCategorySheet: React.FC<MobileCategorySheetProps> = ({ naviga
         <SearchBar
           className="max-w-full"
           placeholder="Search for kurtas, dresses, t-shirts, brands and more..."
+          trendingSearches={globalSettings?.trendingSearches}
+          popularCategories={popularCategories}
           onSearchSubmit={(submittedQuery) => {
             closeMobileCategories();
             router.push(`/search?q=${encodeURIComponent(submittedQuery)}`);

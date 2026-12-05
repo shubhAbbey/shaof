@@ -72,37 +72,31 @@ export default async function SearchPage({ searchParams = {} }: SearchPageProps)
   const onSaleOnly = searchParams.sale === 'true';
   const sort = searchParams.sort || 'relevance';
 
-  // 1. Fetch full PLP search results
-  const { products, totalCount, hasMore, nextOffset, facets } = await fetchPlpProducts({
-    q: query || undefined,
-    brands,
-    sizes,
-    colors,
-    priceMin,
-    priceMax,
-    inStock,
-    onSaleOnly,
-    sort,
-    limit: 24,
-    offset: 0,
-  });
+  // 1 & 2. Fetch full PLP search results + suggestions concurrently to eliminate SSR waterfall
+  const searchProvider = getSearchProvider();
+  const [plpResult, suggestionsResult] = await Promise.all([
+    fetchPlpProducts({
+      q: query || undefined,
+      brands,
+      sizes,
+      colors,
+      priceMin,
+      priceMax,
+      inStock,
+      onSaleOnly,
+      sort,
+      limit: 24,
+      offset: 0,
+    }),
+    query
+      ? searchProvider.suggestions(query).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
-  // 2. Fetch lightweight suggestions for quick category/collection/brand chips if query is present
-  let initialCategories: { id: string; name: string; handle: string }[] = [];
-  let initialCollections: { id: string; title: string; handle: string }[] = [];
-  let initialBrands: string[] = [];
-
-  if (query) {
-    try {
-      const searchProvider = getSearchProvider();
-      const suggestionsResult = await searchProvider.suggestions(query);
-      initialCategories = suggestionsResult.categories || [];
-      initialCollections = suggestionsResult.collections || [];
-      initialBrands = suggestionsResult.brands || [];
-    } catch {
-      // Non-blocking fallback
-    }
-  }
+  const { products, totalCount, hasMore, nextOffset, facets } = plpResult;
+  const initialCategories = suggestionsResult?.categories || [];
+  const initialCollections = suggestionsResult?.collections || [];
+  const initialBrands = suggestionsResult?.brands || [];
 
   const breadcrumbs = [
     { label: 'Home', href: '/' },
@@ -157,6 +151,7 @@ export default async function SearchPage({ searchParams = {} }: SearchPageProps)
               title={`Search Results for "${query}"`}
               subtitle={`Found ${totalCount} matching styles`}
               badge="SEARCH RESULTS"
+              headingLevel={2}
               breadcrumbs={breadcrumbs}
               products={products}
               totalCount={totalCount}

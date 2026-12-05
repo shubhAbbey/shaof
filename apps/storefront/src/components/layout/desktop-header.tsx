@@ -66,16 +66,20 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
       ro?.disconnect();
     };
   }, [categories.length, updateNavScrollButtons]);
-  const announcementText =
-    globalSettings?.announcementText &&
-    !globalSettings.announcementText.includes('₹999')
-      ? globalSettings.announcementText
-      : 'Welcome to ATEEVRA — Made For Your Vibe';
+  const cmsPopularCategories = React.useMemo(
+    () =>
+      Array.isArray(navigation) && navigation.length > 0
+        ? normalizeCategories(navigation)
+            .slice(0, 6)
+            .map((c) => ({ name: c.name, href: c.href }))
+        : undefined,
+    [navigation]
+  );
+
   const siteTagline = globalSettings?.siteTagline || 'Made For Your Vibe';
   const siteName = globalSettings?.siteName || 'Ateevra';
-  const logoUrl = globalSettings?.logo?.url
-    ? getStrapiMediaUrl(globalSettings.logo.url)
-    : '/images/ateevra-logo-cropped.png';
+  // On maroon desktop header surface (#881337), always use high-contrast white Ateevra brand wordmark
+  const logoUrl = '/images/ateevra-logo-white.png';
 
   const handleCategoryHover = (index: number) => {
     setActiveCategoryIndex(index);
@@ -121,65 +125,48 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
   };
 
   return (
-    <header className="sticky top-0 z-40 hidden w-full bg-white shadow-xs lg:block">
-      {/* 1. Announcement Strip */}
-      <div className="bg-brand-900 text-white text-xs py-1.5 px-4">
-        <Container size="full" className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="bg-brand-800 text-white font-bold px-2 py-0.5 rounded text-[10px] tracking-wider uppercase">
-              Limited Offer
-            </span>
-            <span>{announcementText}</span>
-          </div>
-          <div className="flex items-center gap-4 text-brand-100">
-            <Link href="/account/orders" className="hover:text-white transition-colors">
-              Track Order
-            </Link>
-            <span>|</span>
-            <Link href="/pages/help-center" className="hover:text-white transition-colors">
-              Customer Support
-            </Link>
-          </div>
-        </Container>
-      </div>
-
-      {/* 2. Main Brand & Search Bar */}
-      <div className="border-b border-gray-100 py-3.5">
-        <Container size="full" className="flex items-center justify-between gap-8">
-          {/* Ateevra Primary Brand Logo (No device before text) */}
+    <header className="sticky top-0 z-40 hidden w-full bg-brand-900 text-white shadow-sm lg:block">
+      {/* 1. Compact Main Brand, Search Bar & Action Icons */}
+      <div className="border-b border-white/10 py-2">
+        <Container size="full" className="flex items-center justify-between gap-6">
+          {/* Ateevra Primary White Brand Logo on Maroon Header */}
           <Link
             href="/"
-            className="flex flex-col items-start shrink-0 group focus:outline-none"
+            className="flex flex-col items-start shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-0.5"
             aria-label="Ateevra - Made For Your Vibe"
           >
-            <div className="h-8 md:h-9 flex items-center">
+            <div className="h-6 flex items-center">
               <img
                 src={logoUrl}
                 alt={globalSettings?.logo?.alternativeText || siteName}
-                className="h-7 md:h-8 w-auto object-contain transition-opacity group-hover:opacity-90"
+                className="h-5 md:h-6 w-auto object-contain transition-opacity group-hover:opacity-90"
               />
             </div>
-            <span className="text-[9px] md:text-[10px] font-bold text-gray-400 tracking-widest uppercase mt-0.5 m-auto">
+            <span className="text-[8px] font-semibold text-white/80 tracking-widest uppercase mt-0.5 m-auto leading-none">
               {siteTagline}
             </span>
           </Link>
 
           {/* Desktop Search Bar */}
           <div className="flex-1 max-w-2xl">
-            <SearchBar />
+            <SearchBar
+              variant="maroon"
+              trendingSearches={globalSettings?.trendingSearches}
+              popularCategories={cmsPopularCategories}
+            />
           </div>
 
           {/* Action Icons */}
-          <div className="flex items-center gap-6 shrink-0">
+          <div className="flex items-center gap-5 shrink-0">
             {/* Account */}
             {isAuthenticated && customer ? (
               <Link
                 href="/account"
-                className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
+                className="flex flex-col items-center text-white/90 hover:text-white transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-1 py-0.5"
                 title={customer.firstName ? `Signed in as ${customer.firstName}` : 'My Account'}
               >
-                <User className="h-5 w-5 text-brand-900 group-hover:scale-105 transition-transform" />
-                <span className="text-[11px] font-medium mt-0.5 text-brand-900 truncate max-w-[64px]">
+                <User className="h-[18px] w-[18px] text-white group-hover:scale-105 transition-transform" />
+                <span className="text-[10px] font-medium mt-0.5 text-white truncate max-w-[64px] leading-tight">
                   {customer.firstName || 'Account'}
                 </span>
               </Link>
@@ -187,52 +174,52 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
               <button
                 type="button"
                 onClick={() => openLogin('/account')}
-                className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
+                className="flex flex-col items-center text-white/90 hover:text-white transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-1 py-0.5"
                 aria-label="Sign In or Register"
               >
-                <User className="h-5 w-5 group-hover:scale-105 transition-transform" />
-                <span className="text-[11px] font-medium mt-0.5">Sign In</span>
+                <User className="h-[18px] w-[18px] group-hover:scale-105 transition-transform" />
+                <span className="text-[10px] font-medium mt-0.5 leading-tight">Sign In</span>
               </button>
             )}
 
             {/* Wishlist */}
             <Link
               href="/wishlist"
-              className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
+              className="flex flex-col items-center text-white/90 hover:text-white transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-1 py-0.5"
             >
               <div className="relative">
-                <Heart className="h-5 w-5 group-hover:scale-105 transition-transform" />
+                <Heart className="h-[18px] w-[18px] group-hover:scale-105 transition-transform" />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 h-4 w-4 rounded-full bg-brand-900 text-[10px] font-bold text-white flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2 h-4 w-4 rounded-full bg-white text-[10px] font-bold text-brand-900 flex items-center justify-center shadow-2xs">
                     {wishlistCount}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-medium mt-0.5">Wishlist</span>
+              <span className="text-[10px] font-medium mt-0.5 leading-tight">Wishlist</span>
             </Link>
 
             {/* Cart / Bag Button */}
             <Link
               href="/cart"
               aria-label="View Shopping Bag"
-              className="flex flex-col items-center text-gray-700 hover:text-brand-900 transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 rounded p-0.5"
+              className="flex flex-col items-center text-white/90 hover:text-white transition-colors group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-1 py-0.5"
             >
               <div className="relative">
-                <ShoppingBag className="h-5 w-5 group-hover:scale-105 transition-transform" />
+                <ShoppingBag className="h-[18px] w-[18px] group-hover:scale-105 transition-transform" />
                 {itemCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 h-4 w-4 rounded-full bg-gray-900 text-[10px] font-bold text-white flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2 h-4 w-4 rounded-full bg-white text-[10px] font-bold text-brand-900 flex items-center justify-center shadow-2xs">
                     {itemCount}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-medium mt-0.5">Bag</span>
+              <span className="text-[10px] font-medium mt-0.5 leading-tight">Bag</span>
             </Link>
           </div>
         </Container>
       </div>
 
-      {/* 3. Horizontal Category Navigation Bar */}
-      <div className="relative border-b border-gray-200 bg-white">
+      {/* 2. Compact Horizontal Category Navigation Bar */}
+      <div className="relative border-b border-black/15 bg-brand-900">
         <Container size="full" className="relative flex items-center justify-between">
           {/* Scroll Left Button (only rendered when categories overflow horizontally) */}
           {canScrollLeft && (
@@ -241,7 +228,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
               onClick={() => handleScrollNav('left')}
               aria-label="Scroll categories left"
               data-testid="nav-scroll-left"
-              className="absolute left-1 z-10 hidden rounded-full bg-white/95 p-1 text-gray-500 shadow-md border border-gray-100 hover:text-brand-900 md:flex"
+              className="absolute left-1 z-10 hidden rounded-full bg-brand-800/95 p-1 text-white shadow-md border border-white/25 hover:bg-white hover:text-brand-900 md:flex"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -251,7 +238,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
           <nav
             ref={navContainerRef}
             aria-label="Primary Categories"
-            className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto py-1 scroll-smooth"
+            className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto scroll-smooth"
           >
             {categories.map((cat, idx) => {
               const isActive =
@@ -275,15 +262,15 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
                   }}
                   onKeyDown={(e) => handleCategoryKeyDown(e, idx)}
                   className={cn(
-                    'group relative inline-flex items-center whitespace-nowrap px-4 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 bg-transparent first:pl-1',
-                    isActive ? 'text-brand-900 font-semibold' : 'text-gray-700 hover:text-brand-900 font-medium'
+                    'group relative inline-flex items-center whitespace-nowrap px-3.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white bg-transparent first:pl-1',
+                    isActive ? 'text-white font-semibold' : 'text-white/80 hover:text-white font-medium'
                   )}
                 >
                   <span>{cat.name || (cat as any).label || (cat as any).title}</span>
-                  {/* Active bottom border indicator - normally underlined */}
+                  {/* Crisp white active bottom border indicator on maroon surface */}
                   {isActive && (
                     <span
-                      className="absolute bottom-0 left-2 right-2 group-first:left-0 h-0.5 bg-brand-900 rounded-full"
+                      className="absolute bottom-0 left-2 right-2 group-first:left-0 h-0.5 bg-white rounded-full"
                       aria-hidden="true"
                     />
                   )}
@@ -299,7 +286,7 @@ export const DesktopHeader: React.FC<DesktopHeaderProps> = ({ navigation, global
               onClick={() => handleScrollNav('right')}
               aria-label="Scroll categories right"
               data-testid="nav-scroll-right"
-              className="absolute right-1 z-10 hidden rounded-full bg-white/95 p-1 text-gray-500 shadow-md border border-gray-100 hover:text-brand-900 md:flex"
+              className="absolute right-1 z-10 hidden rounded-full bg-brand-800/95 p-1 text-white shadow-md border border-white/25 hover:bg-white hover:text-brand-900 md:flex"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

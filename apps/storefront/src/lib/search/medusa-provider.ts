@@ -13,15 +13,6 @@ import {
   FullSearchResult,
 } from './types';
 
-const DEFAULT_TRENDING_QUERIES = [
-  'Kurta Sets',
-  'Oversized T-Shirts',
-  'Floral Maxi Dresses',
-  'Linen Shirts',
-  'Embroidered Sarees',
-  'Cargo Pants',
-];
-
 export class MedusaSearchProvider implements ISearchProvider {
   readonly name = 'medusa';
 
@@ -35,22 +26,15 @@ export class MedusaSearchProvider implements ISearchProvider {
   ): Promise<SearchSuggestionsResult> {
     const trimmedQuery = (query || '').trim();
 
-    // Direct / empty query: Return clean empty/popular state without expensive remote roundtrip
+    // Direct / empty query: Return clean empty result without static fake trends
     if (!trimmedQuery) {
-      const defaultSuggestions: SearchSuggestionItem[] = DEFAULT_TRENDING_QUERIES.map((q) => ({
-        id: `trend_${q.toLowerCase().replace(/\s+/g, '_')}`,
-        title: q,
-        type: 'query',
-        query: q,
-      }));
-
       return {
         query: '',
-        suggestions: defaultSuggestions,
+        suggestions: [],
         products: [],
         categories: [],
         brands: [],
-        totalSuggestions: defaultSuggestions.length,
+        totalSuggestions: 0,
       };
     }
 
