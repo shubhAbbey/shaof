@@ -1,57 +1,9 @@
 import { MedusaRequest, MedusaResponse } from '@medusajs/framework/http';
 import { Modules } from '@medusajs/framework/utils';
-import crypto from 'node:crypto';
-
-const KNOWN_DEV_SECRETS = new Set([
-  'ecom-s2s-dev-token-secret',
-  'dev_secret',
-  'test_secret',
-  'placeholder',
-  'sess_fb78c0486c41e081c7b36ca93163d881d9f46bbdc89f4aacc3e93d4f5e0cd89e',
-]);
-
-function getS2SSecret(): string | null {
-  const isProd = process.env.NODE_ENV === 'production';
-  const token = process.env.S2S_AUTH_TOKEN;
-
-  if (isProd) {
-    // In production, S2S_AUTH_TOKEN must be explicitly set and cannot be a known dev secret
-    if (!token || token.trim() === '' || KNOWN_DEV_SECRETS.has(token.trim())) {
-      console.error('[SECURITY ALERT] Production S2S_AUTH_TOKEN is missing or using known development secret! Failing closed.');
-      return null;
-    }
-    return token.trim();
-  }
-
-  // Non-production fallback for development/testing only
-  return token && token.trim() !== '' ? token.trim() : 'ecom-s2s-dev-token-secret';
-}
-
-function verifyS2SToken(token: string | undefined): boolean {
-  if (!token || typeof token !== 'string') return false;
-  const secret = getS2SSecret();
-  if (!secret) return false; // Fail-closed in production if secret is unconfigured or insecure
-
-  const trimmed = token.trim();
-  if (trimmed.length === secret.length && crypto.timingSafeEqual(Buffer.from(trimmed), Buffer.from(secret))) {
-    return true;
-  }
-
-  // Non-production fallback: accept known dev secrets for seamless local integration
-  if (process.env.NODE_ENV !== 'production') {
-    const devSecrets = [
-      'ecom-s2s-dev-token-secret',
-      'sess_fb78c0486c41e081c7b36ca93163d881d9f46bbdc89f4aacc3e93d4f5e0cd89e',
-    ];
-    for (const devSecret of devSecrets) {
-      if (trimmed.length === devSecret.length && crypto.timingSafeEqual(Buffer.from(trimmed), Buffer.from(devSecret))) {
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
+import {
+  findCustomersByPhone,
+  verifyCustomerS2SToken,
+} from '../../../modules/auth/customer-s2s-helper';
 
 const ALLOWED_GENDERS = new Set(['male', 'female', 'other', 'prefer_not_to_say']);
 
@@ -68,7 +20,7 @@ const ALLOWED_GENDERS = new Set(['male', 'female', 'other', 'prefer_not_to_say']
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const s2sToken = (req.headers['x-s2s-auth-token'] as string) || '';
-  if (!verifyS2SToken(s2sToken)) {
+  if (!verifyCustomerS2SToken(s2sToken)) {
     res.status(401).json({
       success: false,
       error: 'UNAUTHORIZED',
@@ -120,13 +72,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
 
   try {
     const customerModule: any = req.scope.resolve(Modules.CUSTOMER);
-    let existingList = await customerModule.listCustomers({ phone });
-    if ((!existingList || existingList.length === 0) && phone.startsWith('+91')) {
-      existingList = await customerModule.listCustomers({ phone: phone.slice(3) });
-    } else if ((!existingList || existingList.length === 0) && !phone.startsWith('+91')) {
-      existingList = await customerModule.listCustomers({ phone: `+91${phone}` });
-    }
-    const existing = existingList && existingList.length > 0 ? existingList[0] : null;
+    const existingList = await findCustomersByPhone(customerModule, phone);
+    const existing = existingList.length > 0 ? existingList[0] : null;
 
     const existingMetadata = existing?.metadata || {};
     const metadata = {

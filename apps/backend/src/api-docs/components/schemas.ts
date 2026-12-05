@@ -413,6 +413,7 @@ export const componentSchemas: Record<string, OpenApiSchema> = {
     required: ['mobile'],
     properties: {
       mobile: { type: 'string', pattern: '^\\+91[6-9]\\d{9}$', example: '+919876543210' },
+      email: { type: 'string', format: 'email', example: 'customer@example.in' },
       type: {
         type: 'string',
         enum: ['login', 'register', 'profile', 'checkout'],

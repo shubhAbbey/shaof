@@ -9,7 +9,14 @@ export type OtpType = 'login' | 'register' | 'profile' | 'checkout';
 
 export interface RequestOtpPayload {
   mobile: string;
+  email?: string;
   type?: OtpType;
+}
+
+export interface OtpDeliveryChannels {
+  sms: boolean;
+  email: boolean;
+  maskedEmail?: string;
 }
 
 export interface RequestOtpResponse {
@@ -17,6 +24,7 @@ export interface RequestOtpResponse {
   message: string;
   isExistingCustomer?: boolean;
   expiresInSeconds: number;
+  channels?: OtpDeliveryChannels;
   error?: string;
 }
 
@@ -86,12 +94,15 @@ export interface AuthResponse {
   error?: string;
 }
 
-export interface SmsSendResult {
+export interface OtpSendResult {
   success: boolean;
   messageId?: string;
   error?: string;
   provider?: string;
 }
+
+export type SmsSendResult = OtpSendResult;
+export type EmailSendResult = OtpSendResult;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -110,6 +121,7 @@ export interface DevFetchOtpResponse {
 
 export interface OtpSessionState {
   mobile: string;
+  email?: string;
   otpHash: string;
   rawOtp?: string; // Stored temporarily only in non-production for dev-fetch
   otpType: OtpType;
@@ -165,6 +177,26 @@ export function normalizeIndianMobile(rawMobile: string | null | undefined): Mob
     isValid: true,
     normalized: `+91${raw10}`,
   };
+}
+
+/**
+ * Validate and normalize email format for OTP notifications and registration
+ */
+export function isValidEmail(email: string | null | undefined): boolean {
+  if (!email || typeof email !== 'string') return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+/**
+ * Mask an email address for safe UI feedback (e.g., sh***@gmail.com) without leaking PII
+ */
+export function maskEmail(email: string | null | undefined): string | undefined {
+  if (!isValidEmail(email)) return undefined;
+  const trimmed = (email as string).trim().toLowerCase();
+  const [local, domain] = trimmed.split('@');
+  if (!local || !domain) return undefined;
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}***@${domain}`;
 }
 
 /**

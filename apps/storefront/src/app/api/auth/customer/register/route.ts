@@ -37,11 +37,15 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || '127.0.0.1';
+    const s2sToken = req.headers.get('x-s2s-auth-token') || undefined;
+    const normalizedEmail = email.trim().toLowerCase();
 
     const otpResult = await OtpService.requestOtp({
       mobile: validation.normalized,
+      email: normalizedEmail,
       type: 'register',
       ip,
+      s2sToken,
     });
 
     if (!otpResult.success) {
@@ -51,9 +55,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Registration OTP sent successfully',
+      message: otpResult.message || 'Registration OTP sent successfully',
       expiresInSeconds: otpResult.expiresInSeconds,
       mobile: validation.normalized,
+      channels: otpResult.channels,
     });
   } catch (error: any) {
     return NextResponse.json(

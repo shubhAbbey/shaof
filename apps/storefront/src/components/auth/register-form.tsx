@@ -176,7 +176,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
       const res = await fetch('/api/auth/otp/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mobile, type: 'register' }),
+        body: JSON.stringify({ mobile, email: email.trim(), type: 'register' }),
       });
 
       const data = await res.json();
@@ -346,9 +346,14 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
             <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-brand-50 text-semantic-primary mb-2">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Verify Your Mobile</h2>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Verify Your Mobile &amp; Email</h2>
             <p className="text-sm text-gray-500">
               Enter the 6-digit code sent to <span className="font-semibold text-gray-900">{mobile}</span>
+              {email.trim() && (
+                <>
+                  {' '}and <span className="font-semibold text-gray-900">{email.trim()}</span>
+                </>
+              )}
             </p>
           </div>
 

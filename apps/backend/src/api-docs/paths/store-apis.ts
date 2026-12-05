@@ -124,6 +124,49 @@ export const storeApisPaths: Record<string, OpenApiPathItem> = {
     },
   },
 
+  '/store/customers/contact': {
+    get: {
+      tags: ['Store — Customer Management (S2S)'],
+      summary: 'Resolve Customer Notification Email (S2S Only)',
+      description:
+        'Server-to-server authenticated endpoint used by Storefront BFF to resolve registered email addresses for dual-channel (SMS + Email) OTP dispatch.',
+      operationId: 'storeResolveCustomerContact',
+      security: [{ S2SAuth: [] }],
+      parameters: [
+        {
+          name: 'phone',
+          in: 'query',
+          required: true,
+          description: 'Customer phone number (+91 E.164)',
+          schema: { type: 'string' },
+          example: '+919876543210',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'Contact lookup result',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['success', 'exists', 'email'],
+                properties: {
+                  success: { type: 'boolean', const: true },
+                  exists: { type: 'boolean', example: true },
+                  email: { type: 'string', format: 'email', nullable: true },
+                },
+              },
+            },
+          },
+        },
+        '401': {
+          description: 'Unauthorized S2S token',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
+        },
+      },
+    },
+  },
+
   '/store/addresses': {
     get: {
       tags: ['Store — Customer Addresses'],

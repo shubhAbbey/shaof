@@ -176,7 +176,7 @@ export default function CheckoutPage() {
             <div className="space-y-2">
               <h1 className="text-2xl font-black text-gray-900 tracking-tight">Protected Checkout</h1>
               <p className="text-sm text-gray-500">
-                Please sign in to your account with mobile OTP to complete your purchase securely.
+                Please sign in to your account with OTP (sent to your mobile and registered email) to complete your purchase securely.
               </p>
             </div>
             <Button

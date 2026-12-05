@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isValidEmail } from '@ecom/types';
 import { OtpService } from '../../../../../lib/auth/otp-service';
+import { normalizeIndianMobile } from '../../../../../lib/auth/phone-utils';
+import { MedusaCustomerService } from '../../../../../lib/auth/medusa-customer-service';
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,7 +21,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { mobile, type } = body || {};
+    const { mobile, type = 'login', email } = body || {};
 
     // Extract client IP for abuse rate limiting
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || '127.0.0.1';
@@ -26,8 +29,23 @@ export async function POST(req: NextRequest) {
     // Extract S2S token from header to determine test/dev-fetch eligibility
     const s2sToken = req.headers.get('x-s2s-auth-token') || undefined;
 
+    // Resolve registered email securely:
+    // - Never allow unauthenticated callers to override an existing account's OTP email destination.
+    // - Always prefer the registered email stored in Medusa for existing accounts across all OTP types.
+    let resolvedEmail: string | undefined;
+    const validation = normalizeIndianMobile(mobile);
+    if (validation.isValid) {
+      const contact = await MedusaCustomerService.lookupCustomerContactByPhone(validation.normalized);
+      if (contact.email) {
+        resolvedEmail = contact.email;
+      } else if (type === 'register' && !contact.exists && isValidEmail(email)) {
+        resolvedEmail = email.trim().toLowerCase();
+      }
+    }
+
     const result = await OtpService.requestOtp({
       mobile,
+      email: resolvedEmail,
       type,
       ip,
       s2sToken,

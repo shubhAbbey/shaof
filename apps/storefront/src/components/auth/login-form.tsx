@@ -36,6 +36,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
   const [countdown, setCountdown] = useState(30);
   const [canResend, setCanResend] = useState(false);
+  const [deliveryChannels, setDeliveryChannels] = useState<{
+    sms: boolean;
+    email: boolean;
+    maskedEmail?: string;
+  } | null>(null);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -100,6 +105,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       }
 
       setMobile(canonicalMobile);
+      setDeliveryChannels(data.channels || null);
       setStep('otp');
       setCountdown(30);
       setCanResend(false);
@@ -166,6 +172,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         return;
       }
 
+      if (data.channels) {
+        setDeliveryChannels(data.channels);
+      }
       setCountdown(30);
       setCanResend(false);
       setOtp('');
@@ -266,6 +275,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Enter Verification Code</h2>
             <p className="text-xs sm:text-sm text-gray-500">
               We sent a 6-digit OTP to <span className="font-semibold text-gray-900">{mobile}</span>
+              {deliveryChannels?.email && deliveryChannels?.maskedEmail && (
+                <>
+                  {' '}and{' '}
+                  <span className="font-semibold text-gray-900">{deliveryChannels.maskedEmail}</span>
+                </>
+              )}
             </p>
           </div>
 
